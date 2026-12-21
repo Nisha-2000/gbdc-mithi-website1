@@ -1,0 +1,25 @@
+<!-- ===== MDCAT SUCCESS ===== -->
+<%- include('partials/head') %>
+<section class="wrap mdcat" id="mdcat">
+  <h2>MDCAT Success</h2>
+  <p class="muted"><strong> Every year our students score well in MDCAT and secure seats in medical and dental colleges.</strong></p>
+
+  <% const last = mdcat[mdcat.length-1];
+     const pct = Math.round(last.selected / last.appeared * 100); %>
+  <div class="mstats">
+    <div><b class="cnt" data-to="<%= pct %>" data-suffix="%">0%</b><span><%= last.year %> success ratio</span></div>
+    <div><b class="cnt" data-to="<%= last.selected %>" data-suffix="">0</b><span>Seats secured in <%= last.year %></span></div>
+    <div><b class="cnt" data-to="<%= mdcat.reduce((a,m)=>a+m.selected,0) %>" data-suffix="+">0</b><span>Total seats since <%= mdcat[0].year %></span></div>
+  </div>
+
+  <div class="bars">
+    <% mdcat.forEach((m,i)=>{ const p = Math.round(m.selected/m.appeared*100); %>
+      <div class="barrow" style="--i:<%= i %>">
+        <span class="yr"><%= m.year %></span>
+        <div class="track2"><i style="--w:<%= p %>%"></i></div>
+        <span class="val"><%= m.selected %>/<%= m.appeared %> · <%= p %>%</span>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<%- include('partials/foot') %>

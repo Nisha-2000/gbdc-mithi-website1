@@ -1,0 +1,240 @@
+<%- include('partials/head') %>
+
+<section class="wrap page about-page">
+
+  <h1>About Our College</h1>
+
+  <img class="banner"
+       src="/img/college.jpg"
+       alt="<%= C.name %> main building">
+
+  <div class="prose about-content">
+
+    <section class="about-intro">
+      <h2>Welcome to <%= C.name %></h2>
+
+      <p class = "about-body">
+        <%= C.name %> is a government educational institution
+        operating under the College Education Department,
+        Government of Sindh. Established in 1978, the college
+        has been serving the educational needs of students
+        in Mithi, Tharparkar and surrounding areas.
+      </p>
+
+      <p>
+        The institution is committed to providing accessible,
+        affordable and quality education through its Intermediate
+        and four-year BS degree programs. It aims to create an
+        educational environment where students can develop
+        academic knowledge, practical skills, critical thinking
+        and confidence to pursue their future careers.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>Our Mission</h2>
+      <p>
+        To provide affordable, inclusive and quality education
+        that empowers students with knowledge, skills and values.
+        We strive to prepare our students for higher education,
+        professional opportunities and responsible citizenship.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>Our Vision</h2>
+      <p>
+        To be a leading educational institution in Tharparkar,
+        recognized for academic excellence, innovation,
+        character building and equal educational opportunities.
+        We envision a future where every student has the
+        knowledge and confidence to contribute positively
+        to society.
+      </p>
+    </section>
+
+    <section class="about-section">
+      <h2>Academic Programs</h2>
+
+      <p>
+        The college offers educational opportunities at both
+        Intermediate and undergraduate levels.
+      </p>
+
+      <div class="about-grid">
+
+        <div class="about-card">
+          <h3>Intermediate Programs</h3>
+          <p>First Year and Second Year</p>
+          <ul>
+            <li>Pre-Medical</li>
+            <li>Pre-Engineering</li>
+            <li>Computer Science</li>
+            <li>Arts / Humanities</li>
+            <li>Commerce</li>
+          </ul>
+        </div>
+
+        <div class="about-card">
+          <h3>BS Degree Programs</h3>
+          <p>Four-Year Undergraduate Programs</p>
+          <ul>
+            <li>BS Chemistry</li>
+            <li>BS Commerce</li>
+          </ul>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="about-section">
+      <h2>Campus Facilities</h2>
+
+      <p>
+        Our college provides essential academic and
+        extracurricular facilities to support students'
+        learning experiences and overall development.
+      </p>
+
+      <div class="about-grid">
+
+        <div class="about-card">
+          <h3>Science Laboratories</h3>
+          <p>
+            Dedicated laboratories for practical learning
+            and scientific experimentation in Chemistry,
+            Physics, Zoology and Botany.
+          </p>
+        </div>
+
+        <div class="about-card">
+          <h3>Computer Laboratory</h3>
+          <p>
+            A computer learning environment that supports
+            digital literacy, information technology education
+            and practical computing skills.
+          </p>
+        </div>
+
+        <div class="about-card">
+          <h3>Library and Reading Room</h3>
+          <p>
+            A learning space that encourages reading,
+            independent study, research and academic growth.
+          </p>
+        </div>
+
+        <div class="about-card">
+          <h3>Sports and Recreation</h3>
+          <p>
+            Sports facilities that encourage physical fitness,
+            teamwork, discipline and extracurricular participation.
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="about-section">
+      <h2>Our Commitment</h2>
+
+      <p>
+        We believe that education is a powerful tool for
+        individual growth and social development. Our
+        commitment is to nurture a supportive academic
+        environment where students are encouraged to learn,
+        explore new ideas, develop practical abilities and
+        become responsible members of society.
+      </p>
+    </section>
+
+  </div>
+</section>
+<style>
+
+
+
+/* ==============================
+   ABOUT PAGE - FULL WIDTH LAYOUT
+============================== */
+
+.about-page {
+    width: calc(100% - 60px) !important;
+    max-width: 1600px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    box-sizing: border-box;
+}
+
+.about-page .about-content {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+}
+
+.about-page .about-intro,
+.about-page .about-section {
+    /* text-align: center; */
+    width: 100%;
+    margin-bottom: 40px;
+}
+
+.about-page .about-content p {
+    max-width: none !important;
+    line-height: 1.8;
+}
+
+.about-page .about-section h2 {
+    margin-bottom: 16px;
+}
+
+.about-page .about-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+    margin-top: 22px;
+}
+
+.about-page .about-card {
+    padding: 24px;
+    border: 1px solid var(--line, #e2e8f0);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.about-page .about-card h3 {
+    color: var(--blue, #064477);
+    margin-top: 0;
+    margin-bottom: 12px;
+}
+
+.about-page .about-card p {
+    margin-bottom: 12px;
+}
+
+.about-page .about-card ul {
+    padding-left: 22px;
+    line-height: 1.9;
+}
+
+/* Responsive layout */
+
+@media (max-width: 768px) {
+
+    .about-page {
+        width: calc(100% - 30px) !important;
+    }
+
+    .about-page .about-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .about-page .about-section {
+        margin-bottom: 28px;
+    }
+}
+
+</style>
+<%- include('partials/foot') %>
+
+

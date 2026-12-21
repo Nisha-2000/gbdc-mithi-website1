@@ -1,0 +1,8 @@
+<%- include('partials/head') %>
+<section class="wrap page"><h1>Student Achievements</h1>
+<% ACATS.forEach(c=>{ const l=rows.filter(r=>r.category===c); if(!l.length) return; %>
+<h2><%= c==='Speech'?'Speeches & Debates':c==='Science Project'?'Science Projects':c %></h2>
+<div class="grid3"><% l.forEach(w=>{ %><figure class="card win">
+<% if(w.photo){ %><img src="/uploads/<%= w.photo %>" alt="<%= w.title %>" loading="lazy"><% } else { %><img src="/img/dummy-achievement.svg" alt="" loading="lazy"><% } %>
+<figcaption><b><%= w.title %></b><span class="pill"><%= w.level %> level</span><p><%= w.detail %></p><small class="muted"><%= w.date %></small></figcaption></figure><% }) %></div>
+<% }) %></section><%- include('partials/foot') %>

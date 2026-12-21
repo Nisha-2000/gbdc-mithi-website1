@@ -1,0 +1,65 @@
+<%- include('partials/head') %>
+
+<section class="wrap page tour" id="tour">
+  <h1>Guard of Honour</h1>
+  <p class="muted center">Honorable Chief Justice Salahuddin Pahnwar Sb and his Team.</p>
+
+<div class="vbox" id="vbox">
+  <video id="tourVideo" controls preload="metadata" playsinline poster="/img/guard-of-honour.png">
+    <source src="/uploads/tour.mp4" type="video/mp4">
+    Your browser does not support the video tag.
+  </video>
+  <button class="vplay" id="vplay" type="button" aria-label="Play virtual tour"><span>▶</span></button>
+</div>
+<script>
+(function(){
+  var v=document.getElementById('tourVideo'), b=document.getElementById('vplay'), box=document.getElementById('vbox');
+  b.addEventListener('click',function(){
+    v.play().then(function(){ box.classList.add('playing'); }).catch(function(e){ console.log('Could not start:', e); });
+  });
+  v.addEventListener('play',function(){ box.classList.add('playing'); });
+  v.addEventListener('error',function(){ console.log('Video error code:', v.error && v.error.code); });
+})();
+</script>
+
+    <h1>Virtual Tour</h1>
+    <p class="muted center">Walk through our classrooms, laboratories and campus without leaving home.</p>
+
+   <div class="vbox" id="vbox">
+    <video id="tourVideo" preload="metadata" playsinline controls poster="/img/tour-poster.jpg">
+      <source src="<%= (typeof C.tourVideo !== 'undefined' && C.tourVideo) ? C.tourVideo : '/uploads/virtual_tour.mp4' %>" type="video/mp4">
+      Your browser does not support the video tag.
+    </video>
+    <button class="vplay" id="vplay" aria-label="Play virtual tour"><span>▶</span></button>
+  </div>
+
+  <div class="chips">
+    <span>🏫 Campus</span><span>🔬 Laboratories</span><span>📚 Library</span><span>🏏 Grounds</span>
+  </div>
+</section>
+
+<section class="wrap" id="explore">
+  <h2>What you will see</h2>
+  <div class="grid3">
+    <div class="card"><h3>🏫 Classrooms</h3><p>Spacious, well-lit rooms for Intermediate and BS classes.</p></div>
+    <div class="card"><h3>🔬 Laboratories</h3><p>Science and computer labs for practical learning.</p></div>
+    <div class="card"><h3>📚 Library &amp; Grounds</h3><p>Quiet study space and open areas for sports and activities.</p></div>
+  </div>
+  <p style="text-align:center;margin-top:22px">
+    <a class="btn" href="/labs">View Laboratories</a>
+    <a class="btn ghost" href="/history">Read Our History</a>
+  </p>
+</section>
+
+<!-- <section class="wrap mapsec" id="map">
+  <h2>Find Us</h2>
+  <div class="mapbox">
+    <iframe title="Government Boys Degree College, Mithi" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+      src="https://www.google.com/maps?q=24.7283518,69.7988673&z=17&output=embed"></iframe>
+  </div>
+  <p class="muted">📍 <%= C.address %></p>
+  <a class="btn sm" target="_blank" rel="noopener"
+     href="https://www.google.com/maps/place/Government+Boys+Degree+College,+Mithi/@24.7283567,69.7962924,17z/data=!3m1!4b1!4m6!3m5!1s0x394fb1bedaab85fb:0xf6261b5f11967ee7!8m2!3d24.7283518!4d69.7988673">Open in Google Maps ↗</a>
+</section> -->
+
+<%- include('partials/foot') %>

@@ -1,0 +1,308 @@
+<%- include('partials/head') %>
+<section class="carousel" aria-roledescription="carousel" aria-label="Campus highlights">
+  <% slides.forEach((sl,i)=>{ %><figure class="slide"><img src="<%= sl.img %>" alt="<%= sl.title %>" <%- i?'loading="lazy"':'' %>>
+    <figcaption><h2><%= sl.title %></h2><p><%= sl.caption %></p></figcaption></figure><% }) %>
+  <button class="cprev" aria-label="Previous slide">‹</button><button class="cnext" aria-label="Next slide">›</button><div class="dots"></div>
+</section>
+<div class="ticker" aria-label="Latest notices"><span class="tag">Latest</span>
+  <div class="track"><% [0,1].forEach(()=>{ %><% notices.forEach(n=>{ %><a href="/notifications/<%= n.id %>"><%= n.title %></a><% }) %><% }) %>
+  <% if(!notices.length){ %><a href="/notifications">No notices yet</a><% } %></div></div>
+<section class="wrap intro"><h1>Where Tharparkar's students begin their careers.</h1>
+  <p class="lead">Intermediate in Pre-Medical, Pre-Engineering, Computer Science, Arts and Commerce.</p>
+  <p class="lead">BS Programs in Chemistry and Commerce.</p>
+  <!-- <p><a class="btn" href="<%= C.seccap %>" target="_blank" rel="noopener">Apply through SECCAP ↗</a><a class="btn ghost" href="/programs">See programs</a></p></section> -->
+<p class="btnrow"><a class="btn" href="<%= C.seccap %>" target="_blank" rel="noopener">Apply through SECCAP ↗</a><a class="btn ghost" href="/programs">See programs</a></p></section>
+  <!-- <section class="wrap stats">
+  <div><b class="count" data-to="3000">0</b><span>Students in Class XI &amp; XII</span></div>
+  <div><b class="count" data-to="100">0</b><span>Students in BS Chemistry</span></div>
+  <div><b class="count" data-to="100">0</b><span>Students in BS Commerce</span></div>
+</section> -->
+<section class="wrap stats">
+  <div><b class="count" data-to="3000">0</b><span>Students in Class XI &amp; XII</span></div>
+  <div><b class="count" data-to="100">0</b><span>Students enrolled in BS Programs</span></div>
+  <div><b class="count" data-to="45" data-suffix="">0</b><span>Years of Excellence</span></div>
+  <div><b class="count" data-to="50000">0</b><span>Alumni Worldwide</span></div>
+  <!-- <div><b class="count" data-to="20">0</b><span>Faculty Members</span></div> -->
+</section>
+<% const LD = (typeof leaders!=='undefined' && Array.isArray(leaders)) ? leaders : []; %>
+<% if (LD && LD.length) { %>
+<style>
+/* Leaders: 4 in one row + landscape popup (self-contained: no other CSS file needed) */
+#leaders .ldgrid{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:20px!important;justify-content:stretch!important;align-items:stretch!important;flex-wrap:nowrap!important}
+#leaders .ldgrid>.ldcard{width:auto!important;max-width:none!important;min-width:0!important;flex:none!important;margin:0!important}
+@media(max-width:1000px){#leaders .ldgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:560px){#leaders .ldgrid{grid-template-columns:1fr!important}}
+#ldmodal{position:fixed!important;inset:0!important;z-index:1000!important;display:grid!important;place-items:center!important;padding:16px!important;background:rgba(8,30,56,.62)!important}
+#ldmodal[hidden]{display:none!important}
+#ldmodal .ldbox{position:relative!important;display:grid!important;grid-template-columns:280px minmax(0,1fr)!important;width:min(880px,94vw)!important;max-width:880px!important;max-height:86vh!important;overflow:hidden!important;background:#fff!important;border-radius:12px!important;box-shadow:0 24px 60px rgba(0,0,0,.35)!important;padding:0!important}
+#ldmodal .ldmphoto{display:block!important;width:100%!important;height:100%!important;min-height:340px!important;max-height:none!important;object-fit:cover!important;object-position:top!important;background:#e3f1fc!important;border-radius:0!important;margin:0!important}
+#ldmodal .ldmbody{padding:28px 30px!important;max-height:86vh!important;overflow:auto!important}
+#ldmodal .ldmbody h3{margin:0 0 4px!important}
+#ldmodal #ldmrole{display:block!important;color:#1a73c8!important}
+#ldmodal #ldmorg{display:block!important;margin:2px 0 14px!important;color:#5b6678!important}
+#ldmodal #ldmtext{margin:0!important;line-height:1.7!important;white-space:pre-line!important}
+#ldmodal .ldx{position:absolute!important;top:8px!important;right:10px!important;width:36px!important;height:36px!important;border:0!important;border-radius:50%!important;background:rgba(255,255,255,.92)!important;font-size:1.6rem!important;line-height:1!important;cursor:pointer!important;z-index:2!important;box-shadow:0 2px 8px rgba(0,0,0,.2)!important}
+@media(max-width:700px){#ldmodal .ldbox{grid-template-columns:1fr!important;overflow:auto!important}#ldmodal .ldmphoto{height:240px!important;min-height:0!important}#ldmodal .ldmbody{max-height:none!important}}
+
+/* cards: box, shadow, photo on top, text below, button at the bottom */
+#leaders{padding-top:40px}
+#leaders .ldhead{text-align:center;margin-bottom:28px}
+#leaders .ldeyebrow{display:inline-block;letter-spacing:.18em;font-size:.78rem;font-weight:700;color:var(--blue,#1a73c8);background:var(--sky,#e3f1fc);padding:4px 14px;border-radius:99px;margin-bottom:10px}
+#leaders .ldhead h2{padding-left:0;margin:.1em 0 .3em; font-size: 50px}
+#leaders .ldhead h2::before{display:none}
+#leaders .ldcard{display:flex!important;flex-direction:column;background:#fff;border:1px solid var(--line,#d3e4f3);border-radius:12px;overflow:hidden;box-shadow:0 8px 24px rgba(15,63,110,.10);transition:transform .25s,box-shadow .25s}
+#leaders .ldcard:hover{transform:translateY(-6px);box-shadow:0 16px 36px rgba(15,63,110,.18)}
+#leaders .ldcard>img{display:block;width:100%!important;aspect-ratio:1/1;object-fit:cover;object-position:top;background:#e3f1fc}
+#leaders .ldbody{display:flex;flex-direction:column;flex:1;padding:18px 18px 20px}
+#leaders .ldbody h3{margin:0;font:700 1.15rem/1.3 Fraunces,Georgia,serif;color:var(--head,#0f3f6e)}
+#leaders .ldrole{display:block;margin-top:4px;color:var(--blue,#1a73c8);font-size:.95rem}
+#leaders .ldorg{display:block;color:var(--mute,#5b6678);font-size:.82rem;line-height:1.4}
+#leaders .ldquote{margin:12px 0 14px;font-style:italic;color:#3a4658;font-size:.92rem;line-height:1.6;border-left:3px solid var(--gold,#e0a526);padding-left:10px}
+#leaders .ldmore{margin-top:auto;align-self:flex-start;background:var(--blue,#1a73c8);color:#fff;border:0;border-radius:6px;padding:8px 14px;font:600 .88rem Figtree,system-ui,sans-serif;cursor:pointer;transition:background .2s,transform .15s}
+#leaders .ldmore:hover{background:var(--head,#0f3f6e);transform:translateY(-1px)}
+#leaders .ldact{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+
+</style>
+<section class="wrap ld" id="leaders">
+  <div class="ldhead">
+    <span class="ldeyebrow">LEADERSHIP</span>
+    <h2>Our Esteemed Leaders</h2>
+    <p class="muted"><strong>Meet the distinguished officials guiding our educational excellence</p></strong>
+  </div>
+  <div class="ldgrid">
+    <% LD.slice(0,4).forEach(l=>{ const short = (l.message && l.message.length > 130) ? l.message.slice(0,130).trim() + '…' : (l.message || ''); %>
+    <article class="ldcard">
+      <img src="<%= l.photo ? '/img/leaders/' + encodeURIComponent(l.photo) : '/img/avatar.svg' %>" alt="<%= l.name %>" loading="lazy" onerror="this.onerror=null;this.src='/img/avatar.svg'">
+      <div class="ldbody">
+        <h3><%= l.name %></h3>
+        <b class="ldrole"><%= l.role %></b>
+        <small class="ldorg"><%= l.org %></small>
+        <% if(short){ %>
+        <p class="ldquote">“<%= short %>”</p>
+
+        <button
+          type="button"
+          class="ldmore"
+          data-name="<%= l.name %>"
+          data-role="<%= l.role %>"
+          data-org="<%= l.org %>"
+        >
+          Read Full Message
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+        <div class="ldfull" hidden><%= l.message %></div>
+        <% } %>
+        <div class="ldact">
+          <% if(l.email){ %><a class="btn sm ghost" href="mailto:<%= l.email %>">Email</a><% } %>
+          <% if(l.phone){ %><a class="btn sm ghost" href="tel:<%= l.phone %>">Call</a><% } %>
+        </div>
+      </div>
+    </article>
+    <% }) %>
+  </div>
+</section>
+
+<div class="ldmodal" id="ldmodal" hidden role="dialog" aria-modal="true" aria-labelledby="ldmname">
+  <div class="ldbox">
+    <button type="button" class="ldx" aria-label="Close">×</button>
+    <img id="ldmimg" class="ldmphoto" src="/img/avatar.svg" alt="" onerror="this.onerror=null;this.src='/img/avatar.svg'">
+    <div class="ldmbody">
+      <h3 id="ldmname"></h3>
+      <b id="ldmrole"></b>
+      <small id="ldmorg"></small>
+      <p id="ldmtext"></p>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var m=document.getElementById('ldmodal'); if(!m) return;
+  var nm=document.getElementById('ldmname'), rl=document.getElementById('ldmrole'), og=document.getElementById('ldmorg'), tx=document.getElementById('ldmtext'), im=document.getElementById('ldmimg');
+  function close(){ m.hidden=true; document.body.style.overflow=''; }
+  document.querySelectorAll('.ldmore').forEach(function(b){
+    b.addEventListener('click',function(){
+      nm.textContent=b.dataset.name; rl.textContent=b.dataset.role; og.textContent=b.dataset.org||'';
+      tx.textContent=b.parentNode.querySelector('.ldfull').textContent;
+      im.src=b.closest('.ldcard').querySelector('img').src; im.alt=b.dataset.name;
+      m.hidden=false; document.body.style.overflow='hidden';
+    });
+  });
+  m.querySelector('.ldx').addEventListener('click',close);
+  m.addEventListener('click',function(e){ if(e.target===m) close(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape') close(); });
+})();
+</script>
+<% } %>
+
+<section class="wrap split" id="principal">
+  <img class="portrait" src="/img/principal.jpg" alt="Principal" onerror="this.onerror=null;this.src='/img/principal.svg'">
+  <div><h2>From the Principal's Desk</h2>
+    <p>Welcome to <%= C.name %>.Our institution is dedicated to providing quality education in a disciplined, inclusive, and intellectually stimulating environment. We strive to nurture academic excellence, critical thinking, ethical values, and personal growth among our students. Through the commitment of our faculty and the active participation of our students, we aim to equip young minds with the knowledge, skills, and confidence necessary to pursue higher education, contribute positively to society, and meet the challenges of a rapidly evolving world.</p>
+    <p class="muted">Prof. Bhawani Shanker Soni</p>
+    <p class="muted">M.Sc. Chemistry | Gold Medalist</p>
+    <a class="link" href="/about">About the college</a></div>
+</section>
+<section class="wrap"><div class="rowhead"><h2>Notice Board</h2><a class="link" href="/notifications">All notices</a></div>
+  <ul class="notes"><% notices.forEach(n=>{ %>
+    <li><time><%= n.date %></time><div>
+      <a class="link" href="/notifications/<%= n.id %>">View notice</a>
+      <!-- <a class="nt" href="/notifications/<%= n.id %>"><b><%= n.title %></b></a> -->
+      <span class="pill"><%= n.category %></span><% if(n.important){ %><span class="pill imp">Important</span><% } %><% if(n.file){ %><span class="pill">📎 PDF / file</span><% } %></div>
+    <!-- <% if(n.file){ %>
+      <a class="link" href="/uploads/<%= n.file %>" target="_blank" rel="noopener">Open attachment</a>
+      <% } %> -->
+      <a class="link" href="<%= n.file ? '/uploads/' + n.file : '#' %>"
+        target="_blank" rel="noopener"
+        style="display:inline-block !important; visibility:visible !important;">
+        Open attachment
+      </a>
+    </li>
+  <% }) %><% if(!notices.length){ %><li>No notices have been posted yet.</li><% } %></ul></section>
+<section class="wrap" id="programs"><h2>Programs Offered</h2>
+  <% PROGRAMS.forEach(g=>{ %><h3 class="grp"><%= g.group %></h3><div class="grid3">
+    <% g.items.forEach(p=>{ %><a class="card" href="/programs#<%= p.slug %>"><h3><%= p.name %></h3><p class="muted"><%= p.years %></p><p><%= p.path %></p></a><% }) %></div><% }) %></section>
+<% if(wins.length){ %><section class="wrap"><div class="rowhead"><h2>Student Achievements</h2><a class="link" href="/achievements">All achievements</a></div>
+  <div class="aslider"><div class="atrack"><% wins.forEach(w=>{ %><figure class="card win">
+    <% if(w.photo){ %><img src="/uploads/<%= w.photo %>" alt="<%= w.title %>" loading="lazy"><% } else { %><img src="/img/dummy-achievement.svg" alt="" loading="lazy"><% } %>
+    <figcaption><b><%= w.title %></b><span class="pill"><%= w.level %></span><p><%= w.detail %></p></figcaption></figure><% }) %></div>
+  <button class="aprev" aria-label="Previous">‹</button><button class="anext" aria-label="Next">›</button></div></section><% } %>
+<% const latest = latestHonours(typeof honours!=='undefined' ? honours : [], 2); %>
+<% if(latest.length){ %>
+<section class="wrap"><div class="rowhead">
+  <h2>Honours &amp; Recognition</h2> <a class="link" href="/honours">View all honours</a></div>
+  <div class="honlist"><% latest.forEach(h=>{ %><%- include('partials/honour-row', { h }) %><% }) %></div>
+  <!-- <p style="text-align:center;margin-top:8px"><a class="btn" href="/honours">View all honours</a></p> -->
+</section>
+<% } %>
+  <section class="wrap"><div class="rowhead"><h2>Our Facilities</h2><a class="link" href="/labs">View all facilities</a></div>
+  <!-- <div class="grid5"><% LABS.forEach(l=>{ const label = /\blab|library|sports/i.test(l) ? l : l + ' Lab'; %><a class="lab" href="/labs#<%= slug(l) %>"><img src="/img/lab-<%= slug(l) %>.svg" alt="<%= label %>" loading="lazy"><b><%= label %></b></a><% }) %></div></section>  <section class="wrap mapsec" id="map"> -->
+<div class="grid5">
+  <% LABS.forEach(l => { const label = facilityName(l); const photo = facilityPhoto(l); %>
+    <a class="lab" href="/labs#<%= slug(l) %>">
+      <img
+        src="<%= photo || '/img/lab-' + slug(l) + '.svg' %>"
+        alt="<%= label %>"
+        loading="lazy">
+      <b><%= label %></b>
+    </a>
+  <% }) %>
+</div>
+  <% const GAL = getGallery(); %>
+<% if(GAL.length){ %>
+<section class="wrap" id="gallery"><h2>Campus Gallery</h2></section>
+<section class="carousel<%= GAL.length<2?' one':'' %>" aria-roledescription="carousel" aria-label="Campus gallery">
+  <% GAL.forEach((g,i)=>{ %><figure class="slide"><img src="/img/gallery/<%= encodeURIComponent(g.photo) %>" alt="<%= g.caption %>" <%- i?'loading="lazy"':'' %> onerror="this.onerror=null;this.src='/img/dummy-achievement.svg'">
+    </figure><% }) %>
+  <button class="cprev" aria-label="Previous slide">‹</button><button class="cnext" aria-label="Next slide">›</button><div class="dots"></div>
+</section>
+<% } else { %>
+<section class="wrap" id="gallery"><h2>Campus Gallery</h2><p class="muted">No pictures found yet. Add pictures to <b>public/img/gallery</b> and refresh.</p></section>
+<% } %>
+  <h2>Find Us</h2>
+  <div class="mapbox">
+    <iframe title="Government Boys Degree College, Mithi" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+      src="https://www.google.com/maps?q=24.7283518,69.7988673&z=17&output=embed"></iframe>
+  </div>
+  <p class="muted">📍 <%= C.address %></p>
+  <a class="btn sm" target="_blank" rel="noopener"
+     href="https://www.google.com/maps/place/Government+Boys+Degree+College,+Mithi/@24.7283567,69.7962924,17z/data=!3m1!4b1!4m6!3m5!1s0x394fb1bedaab85fb:0xf6261b5f11967ee7!8m2!3d24.7283518!4d69.7988673">Open in Google Maps ↗</a></section>
+
+<% const SP = (typeof popup!=='undefined' && popup && popup.enabled) ? popup : null; %>
+<% if(SP){ %>
+<style>
+.spw{position:fixed;inset:0;z-index:500;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(10,25,50,.58);backdrop-filter:blur(2px);opacity:0;transition:opacity .35s ease}
+.spw[hidden]{display:none}
+.spw.show{opacity:1}
+.spbox{position:relative;width:min(660px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.35);transform:translateY(14px) scale(.97);transition:transform .35s ease}
+.spw.show .spbox{transform:none}
+.sphead{display:flex;align-items:center;gap:14px;padding:16px 18px;color:#fff;background:linear-gradient(135deg,var(--blue),var(--navy))}
+.splogo{width:50px;height:50px;flex:none;border-radius:10px;background:#fff;padding:4px;object-fit:contain}
+.sphead h2{margin:0;color:#fff;font-size:1.15rem;line-height:1.25;padding-left:0}
+.sphead h2::before{display:none}
+.sphead p{margin:2px 0 0;font-size:.86rem;opacity:.92;line-height:1.35}
+.spx{margin-left:auto;flex:none;width:36px;height:36px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;font-size:1.5rem;line-height:1;cursor:pointer}
+.spx:hover{background:rgba(255,255,255,.32)}
+.spbody{padding:22px 26px 24px}
+.spbody p{margin:0}
+.spintro{color:var(--mute)}
+.spcards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px 0}
+.spcard{background:#eef3fd;border:1px solid #c9d8f3;border-radius:14px;padding:14px 14px 12px;font-size:.92rem;line-height:1.55}
+.spbadge{display:inline-block;color:#fff;font-size:.72rem;font-weight:700;padding:2px 10px;border-radius:6px;margin-bottom:8px}
+.spb-blue{background:#1a73c8}.spb-green{background:#1e8e5a}.spb-cyan{background:#0bb5d6}.spb-gold{background:#c78d12}
+.spcode{display:block;font-size:.98rem}
+.spcol{color:var(--mute)}
+.spbody hr{border:0;border-top:1px solid var(--line);margin:4px 0 14px}
+.spnote{font-size:.92rem}
+.spbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.spbtn{display:inline-block;padding:7px 14px;border:1px solid var(--blue);border-radius:6px;color:var(--blue);background:#fff;font-size:.88rem;font-weight:600;text-decoration:none}
+.spbtn.fill{background:var(--blue);color:#fff}
+.spbtn:hover{filter:brightness(.95)}
+.spbar{height:5px;background:var(--line)}
+.spbar i{display:block;height:100%;width:100%;background:var(--gold)}
+@media(max-width:600px){.spcards{grid-template-columns:1fr}.spbody{padding:18px 18px 20px}.sphead p{font-size:.8rem}}
+html[data-mode=dark] .spbox{background:var(--card);color:var(--ink)}
+html[data-mode=dark] .spcard,html[data-mode=dark] .spbtn:not(.fill){background:#14283d;border-color:var(--line)}
+@media(prefers-reduced-motion:reduce){.spw,.spbox{transition:none}}
+</style>
+
+<div class="spw" id="spw" role="dialog" aria-modal="true" aria-labelledby="sptitle" hidden>
+  <div class="spbox" id="spbox">
+    <div class="sphead">
+      <img class="splogo" src="/img/logo.jpeg" alt="">
+      <div>
+        <h2 id="sptitle"><%= SP.title %></h2>
+        <p><%= SP.subtitle %></p>
+      </div>
+      <button type="button" class="spx" id="spx" aria-label="Close">×</button>
+    </div>
+    <div class="spbody">
+      <p class="spintro"><%= SP.intro %></p>
+      <p><b><%= SP.lead %></b></p>
+      <div class="spcards">
+        <% SP.cards.forEach(c=>{ %>
+        <div class="spcard">
+          <span class="spbadge spb-<%= c.color || 'blue' %>"><%= c.badge %></span>
+          <% if(c.code){ %><b class="spcode"><%= c.code %></b><% } %>
+          <p class="spcol"><%= C.name %></p>
+          <p><b>Score:</b> <%= c.score || 'TBA' %></p>
+          <p><b>Percentage:</b> <%= c.percentage || 'TBA' %></p>
+        </div>
+        <% }) %>
+      </div>
+      <hr>
+      <p class="spnote"><%= SP.note %></p>
+      <div class="spbtns">
+        <% SP.buttons.forEach((b,i)=>{ %><a class="spbtn<%= i ? ' fill' : '' %>" href="<%= b.url || C.seccap %>" target="_blank" rel="noopener"><%= b.label %></a><% }) %>
+      </div>
+    </div>
+    <div class="spbar"><i id="spbar"></i></div>
+  </div>
+</div>
+<script>
+(function(){
+  var w=document.getElementById('spw'); if(!w) return;
+  var box=document.getElementById('spbox'), bar=document.getElementById('spbar');
+var total = 8000;
+var left = total;
+var paused = false;
+var iv = null;
+ function render(){ bar.style.width=(left/total*100)+'%'; }
+  function close(){
+    clearInterval(iv); w.classList.remove('show'); document.body.style.overflow='';
+    setTimeout(function(){ w.hidden=true; },360);
+  }
+  function open(){
+    w.hidden=false; document.body.style.overflow='hidden'; void w.offsetWidth; w.classList.add('show'); render();
+    iv=setInterval(function(){ if(paused) return; left-=100; render(); if(left<=0) close(); },100);
+  }
+  document.getElementById('spx').addEventListener('click',close);
+  w.addEventListener('click',function(e){ if(e.target===w) close(); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape' && !w.hidden) close(); });
+  box.addEventListener('mouseenter',function(){ paused=true; });
+  box.addEventListener('mouseleave',function(){ paused=false; });
+  box.addEventListener('touchstart',function(){ paused=true; },{passive:true});
+  setTimeout(open,300);
+})();
+</script>
+<% } %>
+     <%- include('partials/foot') %>

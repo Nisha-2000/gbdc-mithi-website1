@@ -1,0 +1,1033 @@
+
+<%- include('partials/head') %>
+<%
+const NT = f => /Senior librarian|physical\s*education|\bdpe\b/i.test(f.designation || '');
+%>
+<%
+const del = (t,id) => `<form method="post" action="/admin/${t}/${id}/delete" onsubmit="return confirm('Do you want to delete this?')"><input type="hidden" name="_csrf" value="${csrf}"><button class="btn sm danger">Delete</button></form>`;
+%>
+
+<section class="wrap page">
+
+  <div class="rowhead">
+    <h1>Admin Dashboard</h1>
+    <form method="post" action="/admin/logout">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="btn ghost sm">Log out</button>
+    </form>
+  </div>
+
+  <div class="admin-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="admin-sidebar">
+      <h3>Manage Website</h3>
+      <button type="button" class="admin-nav" data-panel="slides">Homepage Carousel</button>
+      <button type="button" class="admin-nav active" data-panel="notices">Notifications</button>
+      <button type="button" class="admin-nav" data-panel="principals">Board of Honour</button>
+      <button type="button" class="admin-nav" data-panel="faculty">Faculty Members</button>
+      <button type="button" class="admin-nav" data-panel="staff">Non-teaching Staff</button>
+      <button type="button" class="admin-nav" data-panel="wins">Student Achievements</button>
+      <button type="button" class="admin-nav" data-panel="alumni">Alumni Success Stories</button>
+      <button type="button" class="admin-nav" data-panel="honours">Honours &amp; Visits</button>
+      <button type="button" class="admin-nav" data-panel="labs">Laboratories</button>
+      <button type="button" class="admin-nav" data-panel="gallery">Campus Gallery</button>
+      <button type="button" class="admin-nav" data-panel="pw">Change Password</button>
+      <button type="button" class="admin-nav" data-panel="admins">Add Another Admin</button>
+      <button type="button" class="admin-nav" data-panel="msgs">Contact Messages</button>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="admin-content">
+
+      <!-- NOTIFICATIONS -->
+      <div class="admin-panel active" id="panel-notices">
+        <h2>Post a Notification</h2>
+
+        <form method="post" action="/admin/notifications" enctype="multipart/form-data" class="form row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+          <label>Title<input name="title" required></label>
+          <label>Category<select name="category"><% CATS.forEach(c=>{ %><option><%= c %></option><% }) %></select></label>
+          <label>Date<input type="date" name="date"></label>
+          <label class="chk"><input type="checkbox" name="important" value="1"> Mark as important (pinned to top)</label>
+          <label class="full">Details (optional)<textarea name="body" rows="3"></textarea></label>
+          <label>Attachment (PDF / image, max 8 MB)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
+
+          <button class="btn">Publish</button>
+        </form>
+
+        <h3>Existing Notifications</h3>
+        <table class="tbl">
+          <% notices.forEach(n=>{ %>
+            <tr>
+              <td><%= n.date %></td>
+              <td><%= n.title %></td>
+              <td><%= n.category %></td>
+              <td><%- del('notifications',n.id) %></td>
+            </tr>
+          <% }) %>
+        </table>
+      </div>
+
+      
+<div class="admin-panel" id="panel-alumni">
+
+  <h2 id="alumni-form-heading">Add Alumni Success Story</h2>
+
+  <form id="alumni-form"
+        method="post"
+        action="/admin/alumni"
+        enctype="multipart/form-data"
+        class="form row">
+
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="id" value="">
+
+    <label>
+      Alumni Name
+      <input name="name" required>
+    </label>
+
+    <label>
+      Degree
+      <input name="degree" placeholder="BS Chemistry">
+    </label>
+
+    <label>
+      Passing Year
+      <input name="passing_year" placeholder="2023">
+    </label>
+
+    <label>
+      Current Designation
+      <input name="designation" placeholder="Research Associate">
+    </label>
+
+    <label>
+      Organization
+      <input name="organization" placeholder="Organization name">
+    </label>
+
+    <label>
+      Display Order
+      <input type="number" name="display_order" value="0">
+    </label>
+
+    <label class="full-width">
+      Success Story
+      <textarea name="story" rows="5" required></textarea>
+    </label>
+
+    <label class="full-width">
+      Alumni Photo
+      <input type="file" name="file" accept=".jpg,.jpeg,.png,.webp">
+    </label>
+
+    <p id="alumni-photo-note" style="display:none;">
+      Existing photo will be kept unless you select a new one.
+    </p>
+
+    <button class="btn" type="submit" id="alumni-submit">
+      Add Alumni
+    </button>
+
+    <button class="btn" type="button"
+            id="alumni-cancel"
+            style="display:none;"
+            onclick="resetAlumniForm()">
+      Cancel Edit
+    </button>
+
+  </form>
+
+  <h3>Existing Alumni</h3>
+
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>Photo</th>
+        <th>Name</th>
+        <th>Degree</th>
+        <th>Passing Year</th>
+        <th>Order</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <% alumni.forEach(person => { %>
+        <tr>
+  <td>
+    <% if (person.photo) { %>
+      <img
+        src="/uploads/<%= person.photo %>"
+        alt="<%= person.name %>"
+        style="width:70px;height:70px;object-fit:cover;border-radius:6px;">
+    <% } else { %>
+      No Photo
+    <% } %>
+  </td>
+
+  <td><%= person.name %></td>
+          <td><%= person.degree || '-' %></td>
+          <td><%= person.passing_year || '-' %></td>
+          <td><%= person.display_order %></td>
+
+          <td>
+            <button
+              type="button"
+              class="btn sm"
+              data-edit-alumni
+              data-id="<%= person.id %>"
+              data-name="<%= person.name || '' %>"
+              data-degree="<%= person.degree || '' %>"
+              data-year="<%= person.passing_year || '' %>"
+              data-designation="<%= person.designation || '' %>"
+              data-organization="<%= person.organization || '' %>"
+              data-story="<%= person.story || '' %>"
+              data-order="<%= person.display_order || 0 %>">
+              Edit
+            </button>
+
+            <%- del('alumni', person.id) %>
+          </td>
+        </tr>
+      <% }) %>
+
+      <% if (!alumni.length) { %>
+        <tr>
+<td colspan="6">No alumni stories added yet.</td>        </tr>
+      <% } %>
+    </tbody>
+  </table>
+
+</div>
+<div class="admin-panel" id="panel-principals">
+
+  <h2 id="principal-form-heading">Add Former Principal</h2>
+
+  <form id="principal-form"
+        method="post"
+        action="/admin/principals"
+        enctype="multipart/form-data"
+        class="form row">
+
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="id" value="">
+
+    <label>
+      Principal's Full Name
+      <input name="name" required placeholder="Enter full name">
+    </label>
+
+    <label>
+      Academic Qualification
+      <input name="qualification" placeholder="e.g. MSc Chemistry, MEd">
+    </label>
+
+    <label>
+      Principalship Start Year
+      <input name="start_year" placeholder="e.g. 1978">
+    </label>
+
+    <label>
+      Principalship End Year
+      <input name="end_year" placeholder="e.g. 1984">
+    </label>
+
+    <label>
+      Display Order
+      <input type="number" name="display_order" value="1" min="1">
+    </label>
+
+    <label class="full-width">
+      Principal's Photograph
+      <input type="file" name="file" accept=".jpg,.jpeg,.png,.webp">
+    </label>
+
+    <p id="principal-photo-note" style="display:none;">
+      Existing photograph will be kept unless you select a new one.
+    </p>
+
+    <button type="submit" class="btn" id="principal-submit">
+      Add Principal
+    </button>
+
+    <button type="button"
+            class="btn"
+            id="principal-cancel"
+            style="display:none;">
+      Cancel Edit
+    </button>
+
+  </form>
+
+  <h3>Former Principals</h3>
+
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>Photo</th>
+        <th>Name</th>
+        <th>Qualification</th>
+        <th>Principalship</th>
+        <th>Order</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <% principals.forEach(person => { %>
+        <tr>
+
+          <td>
+            <% if (person.photo) { %>
+              <img src="/uploads/<%= person.photo %>"
+                   alt="<%= person.name %>"
+                   style="width:55px;height:65px;object-fit:contain;">
+            <% } else { %>
+              No Photo
+            <% } %>
+          </td>
+
+          <td><%= person.name %></td>
+
+          <td><%= person.qualification || '-' %></td>
+
+          <td>
+            <%= person.start_year || '?' %> –
+            <%= person.end_year || 'Present' %>
+          </td>
+
+          <td><%= person.display_order %></td>
+
+          <td>
+            <button type="button"
+                    class="btn sm"
+                    data-edit-principal
+                    data-id="<%= person.id %>"
+                    data-name="<%= person.name || '' %>"
+                    data-qualification="<%= person.qualification || '' %>"
+                    data-start="<%= person.start_year || '' %>"
+                    data-end="<%= person.end_year || '' %>"
+                    data-order="<%= person.display_order || 1 %>">
+              Edit
+            </button>
+
+            <%- del('principals', person.id) %>
+          </td>
+
+        </tr>
+      <% }) %>
+
+      <% if (!principals.length) { %>
+        <tr>
+          <td colspan="6">No former principals added yet.</td>
+        </tr>
+      <% } %>
+    </tbody>
+  </table>
+
+</div>
+
+<script>
+const alumniForm = document.getElementById('alumni-form');
+
+function resetAlumniForm() {
+  alumniForm.reset();
+
+  alumniForm.elements.namedItem('id').value = '';
+
+  document.getElementById('alumni-form-heading').textContent =
+    'Add Alumni Success Story';
+
+  document.getElementById('alumni-submit').textContent =
+    'Add Alumni';
+
+  document.getElementById('alumni-cancel').style.display =
+    'none';
+
+  document.getElementById('alumni-photo-note').style.display =
+    'none';
+}
+
+document.querySelectorAll('[data-edit-alumni]').forEach(button => {
+  button.addEventListener('click', () => {
+
+    alumniForm.elements.namedItem('id').value =
+      button.dataset.id;
+
+    alumniForm.elements.namedItem('name').value =
+      button.dataset.name;
+
+    alumniForm.elements.namedItem('degree').value =
+      button.dataset.degree;
+
+    alumniForm.elements.namedItem('passing_year').value =
+      button.dataset.year;
+
+    alumniForm.elements.namedItem('designation').value =
+      button.dataset.designation;
+
+    alumniForm.elements.namedItem('organization').value =
+      button.dataset.organization;
+
+    alumniForm.elements.namedItem('story').value =
+      button.dataset.story;
+
+    alumniForm.elements.namedItem('display_order').value =
+      button.dataset.order;
+
+    document.getElementById('alumni-form-heading').textContent =
+      'Edit Alumni Success Story';
+
+    document.getElementById('alumni-submit').textContent =
+      'Update Alumni';
+
+    document.getElementById('alumni-cancel').style.display =
+      'inline-block';
+
+    document.getElementById('alumni-photo-note').style.display =
+      'block';
+
+    alumniForm.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+  });
+});
+
+(() => {
+  const form = document.getElementById('principal-form');
+
+  if (!form) return;
+
+  const heading = document.getElementById('principal-form-heading');
+  const submit = document.getElementById('principal-submit');
+  const cancel = document.getElementById('principal-cancel');
+  const photoNote = document.getElementById('principal-photo-note');
+
+  function resetForm() {
+    form.reset();
+    form.elements.namedItem('id').value = '';
+
+    heading.textContent = 'Add Former Principal';
+    submit.textContent = 'Add Principal';
+    cancel.style.display = 'none';
+    photoNote.style.display = 'none';
+  }
+
+  document.querySelectorAll('[data-edit-principal]').forEach(button => {
+    button.addEventListener('click', () => {
+      form.elements.namedItem('id').value = button.dataset.id;
+      form.elements.namedItem('name').value = button.dataset.name;
+      form.elements.namedItem('qualification').value = button.dataset.qualification;
+      form.elements.namedItem('start_year').value = button.dataset.start;
+      form.elements.namedItem('end_year').value = button.dataset.end;
+      form.elements.namedItem('display_order').value = button.dataset.order;
+
+      heading.textContent = 'Edit Former Principal';
+      submit.textContent = 'Update Principal';
+      cancel.style.display = 'inline-block';
+      photoNote.style.display = 'block';
+
+      form.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    });
+  });
+
+  cancel.addEventListener('click', resetForm);
+})();
+</script>
+
+      
+<div class="admin-panel" id="panel-faculty">
+
+  <h2 id="faculty-form-heading">Add Faculty Member</h2>
+
+  <form
+    id="faculty-form"
+    method="post"
+    action="/admin/faculty"
+    enctype="multipart/form-data"
+    class="form row"
+  >
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <input type="hidden" name="id" value="">
+
+    <label>
+      Name
+      <input name="name" required>
+    </label>
+
+    <label>
+      Designation
+      <input name="designation" placeholder="Lecturer">
+    </label>
+
+    <label>
+      Subject
+      <input name="subject" placeholder="Chemistry">
+    </label>
+
+    <label>
+      Faculty
+      <select name="department">
+        <% DEPTS.forEach(d => { %>
+          <option value="<%= d %>"><%= d %></option>
+        <% }) %>
+      </select>
+    </label>
+
+    <label>
+      File
+      <input
+        type="file"
+        name="file"
+        accept=".jpg,.jpeg,.png,.webp"
+      >
+    </label>
+
+    <p id="faculty-photo-note" style="display:none;">
+      Existing photo will be kept unless you select a new one.
+    </p>
+
+    <button class="btn" type="submit" id="faculty-submit">
+      Add Faculty
+    </button>
+
+    <button
+      class="btn"
+      type="button"
+      id="faculty-cancel"
+      style="display:none;"
+      onclick="resetFacultyForm()"
+    >
+      Cancel Edit
+    </button>
+  </form>
+
+  <h3>Existing Faculty Members</h3>
+
+  <table class="tbl">
+    <% faculty.filter(f => !NT(f)).forEach(f => { %>
+      <tr>
+        <td><%= f.name %></td>
+        <td><%= f.designation %></td>
+        <td><%= f.department %></td>
+
+        <td>
+          <button
+            type="button"
+            class="btn sm"
+            data-edit-faculty
+            data-id="<%= f.id %>"
+            data-name="<%= f.name || '' %>"
+            data-designation="<%= f.designation || '' %>"
+            data-subject="<%= f.subject || '' %>"
+            data-department="<%= f.department || '' %>"
+          >
+            Edit
+          </button>
+        </td>
+
+        <td>
+          <%- del('faculty', f.id) %>
+        </td>
+      </tr>
+    <% }) %>
+  </table>
+
+</div>
+
+
+<script>
+const facultyForm = document.getElementById('faculty-form');
+
+function resetFacultyForm() {
+  facultyForm.reset();
+
+  facultyForm.elements.namedItem('id').value = '';
+
+  document.getElementById('faculty-form-heading').textContent =
+    'Add Faculty Member';
+
+  document.getElementById('faculty-submit').textContent =
+    'Add Faculty';
+
+  document.getElementById('faculty-cancel').style.display =
+    'none';
+
+  document.getElementById('faculty-photo-note').style.display =
+    'none';
+}
+
+document.querySelectorAll('[data-edit-faculty]').forEach(button => {
+  button.addEventListener('click', () => {
+
+    facultyForm.elements.namedItem('id').value =
+      button.dataset.id;
+
+    facultyForm.elements.namedItem('name').value =
+      button.dataset.name;
+
+    facultyForm.elements.namedItem('designation').value =
+      button.dataset.designation;
+
+    facultyForm.elements.namedItem('subject').value =
+      button.dataset.subject;
+
+    facultyForm.elements.namedItem('department').value =
+      button.dataset.department;
+
+    document.getElementById('faculty-form-heading').textContent =
+      'Edit Faculty Member';
+
+    document.getElementById('faculty-submit').textContent =
+      'Update Faculty';
+
+    document.getElementById('faculty-cancel').style.display =
+      'inline-block';
+
+    document.getElementById('faculty-photo-note').style.display =
+      'block';
+
+    facultyForm.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+  });
+});
+</script>
+
+      <!-- NON-TEACHING STAFF -->
+      <div class="admin-panel" id="panel-staff">
+        <h2>Add Non-teaching Staff</h2>
+
+        <p class="muted">The Librarian and the Director Physical Education are shown on the Faculty page, each under its own heading.</p>
+
+        <form method="post" action="/admin/faculty" enctype="multipart/form-data" class="form row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+          <input type="hidden" name="subject" value="">
+          <input type="hidden" name="department" value="<%= DEPTS[0] %>">
+
+          <label>Name<input name="name" required></label>
+          <label>Designation
+            <select name="designation">
+              <option>Senior Librarian</option>
+              <option>Director Physical Education</option>
+            </select>
+          </label>
+          <label>Photo<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp"></label>
+
+          <button class="btn">Add</button>
+        </form>
+
+        <h3>Existing Non-teaching Staff</h3>
+        <table class="tbl">
+          <% faculty.filter(NT).forEach(f=>{ %>
+            <tr>
+              <td><%= f.name %></td>
+              <td><%= f.designation %></td>
+              <td><%- del('faculty',f.id) %></td>
+            </tr>
+          <% }) %>
+
+          <% if(!faculty.some(NT)){ %>
+            <tr><td class="muted">No non-teaching staff added yet.</td></tr>
+          <% } %>
+        </table>
+      </div>
+
+
+      <!-- ACHIEVEMENTS -->
+      <div class="admin-panel" id="panel-wins">
+        <h2>Add Student Achievement</h2>
+
+        <form method="post" action="/admin/achievements" enctype="multipart/form-data" class="form row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+          <label>Title<input name="title" required></label>
+          <label>Detail<input name="detail"></label>
+          <label>Type<select name="category"><% ACATS.forEach(c=>{ %><option><%= c %></option><% }) %></select></label>
+          <label>Level<select name="level"><% LEVELS.forEach(c=>{ %><option><%= c %></option><% }) %></select></label>
+          <label>Date<input type="date" name="date"></label>
+          <label>Photo<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp"></label>
+
+          <button class="btn">Add</button>
+        </form>
+
+        <h3>Existing Achievements</h3>
+        <table class="tbl">
+          <% wins.forEach(w=>{ %>
+            <tr>
+              <td><%= w.title %></td>
+              <td><%- del('achievements',w.id) %></td>
+            </tr>
+          <% }) %>
+        </table>
+      </div>
+
+
+      <!-- HONOURS -->
+      <div class="admin-panel" id="panel-honours">
+        <h2>Honours &amp; Distinguished Visits</h2>
+
+        <form method="post" action="/admin/honours" enctype="multipart/form-data" class="form row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+          <label>Entry type
+            <select name="type" required>
+              <option value="honour">Honour / Award</option>
+              <option value="visit">Distinguished Visit</option>
+            </select>
+          </label>
+
+          <label>Title<input name="title" required maxlength="200" placeholder="Best Principal Award"></label>
+          <label>Date<input type="date" name="date" required></label>
+          <label>Presented by / Visitor<input name="by" maxlength="200" placeholder="Name and designation"></label>
+          <label class="full">Description<textarea name="text" rows="3" required placeholder="Enter the details..."></textarea></label>
+          <label>Photo (JPG, PNG or WebP; max 8 MB)<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp" required></label>
+
+          <button class="btn">Add Honours Entry</button>
+        </form>
+
+        <h3>Existing Entries</h3>
+        <table class="tbl">
+          <% honours.forEach(h=>{ %>
+            <tr>
+              <td>
+                <% if(h.photo){ %>
+src="<%= h.photo ? (h.photo.startsWith('http') ? h.photo : '/uploads/' + h.photo) : 'https://placehold.co/500x600?text=Photo' %>"                <% } %>
+              </td>
+              <td>
+                <b><%= h.title %></b><br>
+                <%= h.type === 'visit' ? 'Distinguished Visit' : 'Honour / Award' %><br>
+                <%= h.date %>
+              </td>
+              <td><%- del('honours',h.id) %></td>
+            </tr>
+          <% }) %>
+
+          <% if(!honours.length){ %>
+            <tr><td colspan="3">No entries yet.</td></tr>
+          <% } %>
+        </table>
+      </div>
+
+
+      <!-- LABS -->
+      <div class="admin-panel" id="panel-labs">
+        <h2>Add Lab Photo</h2>
+
+        <form method="post" action="/admin/labs" enctype="multipart/form-data" class="form row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+          <label>Lab<select name="lab"><% LABS.forEach(l=>{ %><option><%= l %></option><% }) %></select></label>
+          <label>Caption<input name="caption"></label>
+          <label>Photo<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp" required></label>
+
+          <button class="btn">Add</button>
+        </form>
+
+        <h3>Existing Lab Photos</h3>
+        <table class="tbl">
+          <% labs.forEach(l=>{ %>
+            <tr>
+              <td><img src="/uploads/<%= l.photo %>" width="60" alt=""></td>
+              <td><%= l.lab %> — <%= l.caption %></td>
+              <td><%- del('labs',l.id) %></td>
+            </tr>
+          <% }) %>
+        </table>
+      </div>
+
+
+      <!-- GALLERY -->
+      <div class="admin-panel" id="panel-gallery">
+        <h2>Campus Gallery</h2>
+
+        <form method="post" action="/admin/gallery" enctype="multipart/form-data" class="form row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+          <label>Photo caption<input name="caption" required maxlength="100" placeholder="Annual college function"></label>
+          <label>Photo (JPG, PNG, WebP or GIF; max 8 MB)<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.jfif" required></label>
+
+          <button class="btn">Upload Gallery Photo</button>
+        </form>
+
+        <p class="muted">Photos uploaded here will appear in the homepage gallery.</p>
+
+        <h3>Existing Gallery Photos</h3>
+        <table class="tbl">
+          <% gallery.forEach(g=>{ %>
+            <tr>
+              <td><img src="/img/gallery/<%= g.photo %>" width="90" alt=""></td>
+              <td><%= g.caption %></td>
+              <td>
+                <form method="post" action="/admin/gallery/<%= encodeURIComponent(g.photo) %>/delete" onsubmit="return confirm('Delete this gallery photo?')">
+                  <input type="hidden" name="_csrf" value="<%= csrf %>">
+                  <button class="btn sm danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+
+          <% if(!gallery.length){ %>
+            <tr><td>No gallery photos found.</td></tr>
+          <% } %>
+        </table>
+      </div>
+
+
+      <!-- HOMEPAGE SLIDES -->
+      <div class="admin-panel" id="panel-slides">
+        <h2>Homepage Carousel</h2>
+
+        <form method="post" action="/admin/slides" enctype="multipart/form-data" class="form row">
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+          <label>Title<input name="title"></label>
+          <label>Caption<input name="caption"></label>
+          <label>Order (1 = first)<input type="number" name="pos" value="9"></label>
+          <label>Image (wide, about 1280x520)<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp" required></label>
+
+          <button class="btn">Add Slide</button>
+        </form>
+
+        <h3>Existing Slides</h3>
+        <table class="tbl">
+          <% slides.forEach(sl=>{ %>
+            <tr>
+              <td><img src="<%= sl.img %>" width="90" alt=""></td>
+              <td><%= sl.title %></td>
+              <td><%- del('slides',sl.id) %></td>
+            </tr>
+          <% }) %>
+        </table>
+      </div>
+
+
+      <!-- CHANGE PASSWORD -->
+      <div class="admin-panel" id="panel-pw">
+        <h2>Change My Password</h2>
+
+        <% if(pwmsg==='ok'){ %>
+          <p class="ok">Password changed.</p>
+        <% } else if(pwmsg==='added'){ %>
+          <p class="ok">New admin account created.</p>
+        <% } else if(pwmsg==='failed'){ %>
+          <p class="err">Failed: wrong current password, the new password is not strong enough, or the two new passwords differ.</p>
+        <% } %>
+
+        <form method="post" action="/admin/password" class="form" data-validate novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+          <%- include('partials/field',{rule:'required',id:'current',label:'Current password',type:'password',attrs:'autocomplete="current-password"'}) %>
+          <%- include('partials/field',{rule:'password',id:'next',label:'New password',type:'password',attrs:'data-pw autocomplete="new-password" maxlength="72"'}) %>
+
+          <div class="meter" data-s="0"><i></i><i></i><i></i><i></i><span></span></div>
+
+          <%- include('partials/field',{rule:'confirm',id:'confirm',label:'Confirm new password',type:'password',attrs:'autocomplete="new-password"'}) %>
+
+          <button class="btn">Change Password</button>
+        </form>
+      </div>
+
+
+      <!-- ADD ADMIN -->
+      <div class="admin-panel" id="panel-admins">
+        <h2>Add Another Admin</h2>
+        <p class="muted">Only logged-in admins can create admin accounts.</p>
+
+        <form method="post" action="/admin/register" class="form" data-validate novalidate>
+          <input type="hidden" name="_csrf" value="<%= csrf %>">
+
+          <%- include('partials/field',{rule:'username',id:'username',label:'Username',type:'text',attrs:'maxlength="30" autocomplete="off"'}) %>
+          <%- include('partials/field',{rule:'password',id:'password',label:'Password',type:'password',attrs:'data-pw autocomplete="new-password" maxlength="72"'}) %>
+
+          <div class="meter" data-s="0"><i></i><i></i><i></i><i></i><span></span></div>
+
+          <%- include('partials/field',{rule:'confirm',id:'confirm2',name:'confirm',label:'Confirm password',type:'password',attrs:'autocomplete="new-password"'}) %>
+
+          <button class="btn">Create Admin</button>
+        </form>
+      </div>
+
+
+      <!-- CONTACT MESSAGES -->
+      <div class="admin-panel" id="panel-msgs">
+        <h2>Contact Messages</h2>
+
+        <p class="muted">
+          Email delivery:
+          <%= mailOn ? "ON. New messages are also emailed to the college address." : "NOT configured. Messages are saved here only. Add the SMTP details in .env to turn it on." %>
+        </p>
+
+        <table class="tbl">
+          <% msgs.forEach(m=>{ %>
+            <tr>
+              <td><%= m.date %></td>
+              <td>
+                <b><%= m.name %></b> ·
+                <a href="mailto:<%= m.email %>"><%= m.email %></a>
+                <%= m.phone||"" %><br>
+                <b><%= m.subject %></b>
+                <span class="pill"><%= m.emailed?"Emailed":"Not emailed" %></span><br>
+                <%= m.body %>
+              </td>
+              <td><%- del('messages',m.id) %></td>
+            </tr>
+          <% }) %>
+
+          <% if(!msgs.length){ %>
+            <tr><td>No messages.</td></tr>
+          <% } %>
+        </table>
+      </div>
+
+    </div>
+  </div>
+
+</section>
+
+<style>
+/* Scoped only to the admin dashboard */
+.admin-layout {
+  display: grid;
+  grid-template-columns: 225px minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+  margin-top: 25px;
+}
+
+.admin-sidebar {
+  border: 1px solid #e2e7e7;
+  border-radius: 8px;
+  padding: 14px;
+  background: #fff;
+  position: sticky;
+  top: 15px;
+}
+
+.admin-sidebar h3 {
+  margin: 5px 8px 15px;
+}
+
+.admin-nav {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 11px 12px;
+  margin-bottom: 5px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.admin-nav:hover {
+  background: #f0f4f3;
+}
+
+.admin-nav.active {
+  background: #e8f1ed;
+  color: #17645b;
+  font-weight: 700;
+}
+
+.admin-content {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #e2e7e7;
+  border-radius: 8px;
+  padding: 22px;
+}
+
+.admin-panel {
+  display: none;
+}
+
+.admin-panel.active {
+  display: block;
+}
+
+.admin-panel h2 {
+  margin-top: 0;
+}
+
+@media (max-width: 768px) {
+  .admin-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-sidebar {
+    position: static;
+  }
+
+  .admin-sidebar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .admin-sidebar h3 {
+    grid-column: 1 / -1;
+  }
+
+  .admin-nav {
+    font-size: 12px;
+    padding: 10px 7px;
+  }
+
+  .admin-content {
+    padding: 14px;
+  }
+}
+</style>
+
+<script>
+(function () {
+  const navButtons = document.querySelectorAll('.admin-nav');
+  const panels = document.querySelectorAll('.admin-panel');
+
+  function showPanel(name) {
+    panels.forEach(panel => {
+      panel.classList.toggle('active', panel.id === 'panel-' + name);
+    });
+
+    navButtons.forEach(button => {
+      button.classList.toggle('active', button.dataset.panel === name);
+    });
+
+    try {
+      sessionStorage.setItem('adminActivePanel', name);
+    } catch (e) {}
+  }
+
+  navButtons.forEach(button => {
+    button.addEventListener('click', function () {
+      showPanel(this.dataset.panel);
+    });
+  });
+
+  let initialPanel = 'notices';
+
+  try {
+    const savedPanel = sessionStorage.getItem('adminActivePanel');
+    if (savedPanel && document.getElementById('panel-' + savedPanel)) {
+      initialPanel = savedPanel;
+    }
+  } catch (e) {}
+
+  showPanel(initialPanel);
+})();
+</script>
+
+<%- include('partials/foot') %>

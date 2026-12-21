@@ -1,0 +1,4 @@
+<div class="field<%= locals.error?' invalid':'' %>" data-rule="<%= rule %>"><label for="<%= id %>"><%= label %><% if(locals.req){ %> <span class="req">*</span><% } %></label>
+<% if(type==='textarea'){ %><textarea id="<%= id %>" name="<%= locals.name||id %>" rows="5"><%= locals.value||'' %></textarea>
+<% } else { %><input id="<%= id %>" name="<%= locals.name||id %>" type="<%= type %>" value="<%= locals.value||'' %>" <%- locals.attrs||'' %>><% } %>
+<span class="msg"><%= locals.error||'' %></span></div>

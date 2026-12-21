@@ -1,0 +1,36 @@
+</main><footer><div class="wrap foot">
+  <div class="fbrand"><img class="logo" src="/img/logo.jpeg" alt=""><b><%= C.name %></b><p>Government of Sindh · College Education Department</p>
+    <!-- <p>📍 <%= C.address %></p><p>✉<a href="mailto:<%= C.email %>"><%= C.email %></a></p> -->
+    <p style="display: flex; align-items: center; gap: 6px;">
+    ✉ <a href="mailto:<%= C.email %>"><%= C.email %></a>
+</p>
+    <a class="btn sm" href="<%= C.seccap %>" target="_blank" rel="noopener">Apply through SECCAP ↗</a></div>
+  <div><h4>Quick links</h4><a href="/">Home</a><a href="/about">About the College</a><a href="/#principal">Principal's Desk</a><a href="/faculty">Faculty</a><a href="/notifications">Notices</a><a href="/achievements">Achievements</a><a href="/contact">Contact</a></div>
+  <div><h4>Academics</h4><a href="/programs#intermediate">Intermediate Programs</a><a href="/programs#bs">BS Programs</a><a href="/labs">Laboratories</a><a href="<%= C.seccap %>" target="_blank" rel="noopener">Apply through SECCAP</a></div>
+  <!-- <a href="/history">History</a><a href="/tour">Virtual Tour</a> -->
+</div><div class="wrap copy"><div>© <%= new Date().getFullYear() %> <%= C.name %>. All rights reserved.</div><div class="credit">Designed &amp; developed by the <b>IT Department</b>, GBDC, Mithi</div></div></footer>
+<script>
+document.querySelectorAll('#nav a').forEach(a=>a.addEventListener('click',()=>document.getElementById('nav').classList.remove('open')));
+const rv=new IntersectionObserver(es=>es.forEach(x=>{if(x.isIntersecting){x.target.classList.add('in');rv.unobserve(x.target)}}),{threshold:0,rootMargin:'0px 0px -5% 0px'});
+document.querySelectorAll('main section:not(.carousel)').forEach(el=>{el.classList.add('rv');rv.observe(el)});
+document.querySelectorAll('.count').forEach(el=>{const t=+el.dataset.to;new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();const s=performance.now();(function f(n){const p=Math.min(1,(n-s)/1800);el.textContent=Math.round(t*(1-Math.pow(1-p,3))).toLocaleString()+'+';if(p<1)requestAnimationFrame(f)})(s)}}).observe(el)});
+document.querySelectorAll('.carousel').forEach(c=>{const s=[...c.querySelectorAll('.slide')],d=c.querySelector('.dots');let i=0,t;
+ s.forEach((_,k)=>{const b=document.createElement('button');b.setAttribute('aria-label','Slide '+(k+1));b.onclick=()=>go(k);d.appendChild(b)});
+ function go(n){i=(n+s.length)%s.length;s.forEach((x,k)=>x.classList.toggle('on',k==i));[...d.children].forEach((b,k)=>b.classList.toggle('on',k==i))}
+ c.querySelector('.cprev').onclick=()=>go(i-1);c.querySelector('.cnext').onclick=()=>go(i+1);go(0);
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const st=()=>t=setInterval(()=>go(i+1),5500);st();c.onmouseenter=()=>clearInterval(t);c.onmouseleave=st}});
+document.querySelectorAll('.aslider').forEach(a=>{const t=a.querySelector('.atrack');let tm;const step=()=>t.firstElementChild.getBoundingClientRect().width+20;
+ const next=()=>{if(t.scrollLeft+t.clientWidth>=t.scrollWidth-4)t.scrollTo({left:0});else t.scrollBy({left:step()})};
+ a.querySelector('.anext').onclick=next;a.querySelector('.aprev').onclick=()=>t.scrollBy({left:-step()});
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches){const st=()=>tm=setInterval(next,3500);st();a.onmouseenter=()=>clearInterval(tm);a.onmouseleave=st}});
+ // virtual tour play overlay
+// const vb=document.getElementById('vbox');
+// if(vb){const v=document.getElementById('tourVideo');
+//   document.getElementById('vplay').onclick=()=>{v.play();vb.classList.add('playing')};
+//   v.addEventListener('pause',()=>{if(v.currentTime===0)vb.classList.remove('playing')});}
+
+// animated counters with suffix
+document.querySelectorAll('.cnt').forEach(el=>{const t=+el.dataset.to,suf=el.dataset.suffix||'';
+  new IntersectionObserver((e,o)=>{if(e[0].isIntersecting){o.disconnect();const s=performance.now();
+    (function f(n){const p=Math.min(1,(n-s)/1600);el.textContent=Math.round(t*(1-Math.pow(1-p,3)))+suf;if(p<1)requestAnimationFrame(f)})(s)}}).observe(el)});
+</script><script src="/js/forms.js"></script></body></html>

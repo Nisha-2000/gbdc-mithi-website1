@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<section class="wrap page"><h1>Notifications</h1>
+<div class="layout">
+<aside class="side"> <style>
+    aside.side form[method="get"] button.btn {
+      margin-top: 15px !important;
+      display: block;
+      clear: both;
+    }
+  </style><form method="get"><input name="q" value="<%= q %>" placeholder="Search notifications" aria-label="Search"><button class="btn sm">Search</button></form>
+  <b>Category</b><a href="/notifications" <%- !cat?'class="on"':'' %>>All</a>
+  <% CATS.forEach(c=>{ %><a href="/notifications?cat=<%= c %>" <%- cat===c?'class="on"':'' %>><%= c %></a><% }) %></aside>
+<ul class="notes wide"><% rows.forEach(n=>{ %><li><time><%= n.date %></time>
+  <div><a class="nt" href="/notifications/<%= n.id %>"><b><%= n.title %></b></a><span class="pill"><%= n.category %></span><% if(n.important){ %><span class="pill imp">Important</span><% } %><% if(n.file){ %><span class="pill">📎 PDF / file</span><% } %><% if(n.body){ %><p><%= n.body %></p><% } %></div>
+  <% if(n.file){ %><a class="btn sm" href="/notifications/<%= n.id %>">Read more</a><% } %></li><% }) %>
+  <% if(!rows.length){ %><li>Nothing found. Try another category or search term.</li><% } %></ul>
+</div></section><%- include('partials/foot') %>

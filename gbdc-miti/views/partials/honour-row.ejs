@@ -1,0 +1,11 @@
+<article class="honr" style="display:flex;flex-wrap:wrap;align-items:center;gap:24px;margin-bottom:28px">
+  <figure class="honr-pic" style="flex:0 0 240px;width:240px;max-width:100%;margin:0;overflow:hidden;border-radius:14px;border:1px solid var(--line);border-top:4px solid var(--blue);box-shadow:0 8px 20px rgba(15,63,110,.20);background:var(--card,#fff)">
+  <img src="<%= h.img || '/img/dummy-achievement.svg' %>" alt="<%= h.title %>" loading="lazy" style="display:block;width:100%;height:180px;aspect-ratio:auto;object-fit:cover"></figure>
+  <div class="honr-info" style="flex:1 1 280px;min-width:0">
+    <span class="pill"><%= typeLabel(h.type) %></span>
+    <h3><%= h.title %></h3>
+    <p><%= h.text %></p>
+    <% if(h.by){ %><small style="display:block">Presented by <b><%= h.by %></b></small><% } %>
+    <small style="display:block"><%= formatDate(h.date) %></small>
+  </div>
+</article>

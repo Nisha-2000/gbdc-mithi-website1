@@ -1,0 +1,250 @@
+<%- include('partials/head') %>
+
+<style>
+/* BOARD OF HONOUR */
+
+.principals-page {
+  max-width: 1200px;
+  margin: auto;
+  padding: 35px 22px 60px;
+}
+
+.principals-heading {
+  text-align: center;
+  margin-bottom: 35px;
+}
+
+.principals-heading .eyebrow {
+  display: block;
+  color: var(--blue);
+  font-weight: 700;
+  letter-spacing: 2px;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.principals-heading h1 {
+  margin: 0 0 12px;
+  font-size: clamp(28px, 4vw, 40px);
+}
+
+.principals-heading p {
+  color: var(--mute);
+  max-width: 700px;
+  margin: auto;
+  line-height: 1.7;
+}
+
+/* PRINCIPAL CARDS */
+
+.principals-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+
+.principal-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 7px 20px rgba(15,63,110,.10);
+  transition: transform .25s, box-shadow .25s;
+}
+
+.principal-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 13px 28px rgba(15,63,110,.18);
+}
+
+.principal-photo {
+  width: 100%;
+  height: 250px;
+  background: #f1f3f5;
+  border-bottom: 4px solid var(--blue);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.principal-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center top;
+}
+
+.principal-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  color: #687386;
+  font-size: 14px;
+  background: #eef1f5;
+}
+
+.principal-placeholder span {
+  font-size: 42px;
+}
+
+.principal-info {
+  padding: 20px 18px 22px;
+  text-align: center;
+}
+
+.principal-info h2 {
+  font-size: 19px;
+  margin: 0 0 9px;
+  color: var(--navy);
+}
+
+.principal-qualification {
+  color: var(--mute);
+  font-size: 14px;
+  margin-bottom: 13px;
+  line-height: 1.5;
+}
+
+.principal-tenure {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: rgba(15,63,110,.09);
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.principal-index {
+  display: block;
+  color: var(--mute);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  margin-bottom: 8px;
+}
+
+.principals-empty {
+  text-align: center;
+  color: var(--mute);
+  padding: 35px 10px;
+}
+
+@media(max-width: 850px) {
+  .principals-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media(max-width: 550px) {
+  .principals-grid {
+    grid-template-columns: 1fr;
+    max-width: 340px;
+    margin: auto;
+  }
+
+  .principal-photo {
+    height: 280px;
+  }
+}
+
+html[data-mode=dark] .principal-photo {
+  background: #252a32;
+}
+
+html[data-mode=dark] .principal-placeholder {
+  background: #252a32;
+  color: #c5cad3;
+}
+</style>
+
+<main class="principals-page">
+
+  <header class="principals-heading">
+    <span class="eyebrow">OUR INSTITUTIONAL LEGACY</span>
+
+    <h1>Board of Honour</h1>
+
+    <p>
+      Honouring the distinguished principals whose leadership,
+      dedication and contributions have shaped the history
+      and progress of our institution.
+    </p>
+  </header>
+
+  <% if (principals.length) { %>
+
+    <section class="principals-grid">
+
+      <% principals.forEach((person, index) => { %>
+
+        <article class="principal-card">
+
+          <div class="principal-photo">
+
+            <% if (person.photo) { %>
+
+              <img
+                src="/uploads/<%= person.photo %>"
+                alt="<%= person.name %>"
+                onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
+
+              <div class="principal-placeholder" style="display:none;">
+                <span>♙</span>
+                Photograph unavailable
+              </div>
+
+            <% } else { %>
+
+              <div class="principal-placeholder">
+                <span>♙</span>
+                Photograph coming soon
+              </div>
+
+            <% } %>
+
+          </div>
+
+          <div class="principal-info">
+
+            <span class="principal-index">
+              FORMER PRINCIPAL 
+            </span>
+
+            <h2><%= person.name %></h2>
+
+            <% if (person.qualification) { %>
+              <div class="principal-qualification">
+                <%= person.qualification %>
+              </div>
+            <% } %>
+
+            <div class="principal-tenure">
+              <%= person.start_year || '?' %>
+              –
+              <%= person.end_year || 'Present' %>
+            </div>
+
+          </div>
+
+        </article>
+
+      <% }) %>
+
+    </section>
+
+  <% } else { %>
+
+    <p class="principals-empty">
+      The history of our former principals will be published soon.
+    </p>
+
+  <% } %>
+
+</main>
+
+<%- include('partials/foot') %>

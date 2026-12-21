@@ -1,0 +1,11 @@
+<%- include('partials/head') %>
+<section class="wrap page narrow"><h1><%= first?'Create the first admin account':'Add an admin account' %></h1>
+<% if(first){ %><p class="muted">No admin exists yet. Create it now; public registration closes as soon as it exists, and only a logged-in admin can add more.</p><% } %>
+<form method="post" action="/admin/register" class="form" data-validate novalidate><input type="hidden" name="_csrf" value="<%= csrf %>">
+<%- include('partials/field',{rule:'username',id:'username',label:'Username',type:'text',req:1,value:vals.username,error:errors.username,attrs:'autocomplete="username" maxlength="30"'}) %>
+<%- include('partials/field',{rule:'password',id:'password',label:'Password',type:'password',req:1,error:errors.password,attrs:'data-pw autocomplete="new-password" maxlength="72"'}) %>
+<div class="meter" data-s="0"><i></i><i></i><i></i><i></i><span></span></div>
+<p class="hint">10–72 characters with an uppercase letter, a lowercase letter, a number and a symbol. No spaces.</p>
+<%- include('partials/field',{rule:'confirm',id:'confirm',label:'Confirm password',type:'password',req:1,error:errors.confirm,attrs:'autocomplete="new-password"'}) %>
+<button class="btn">Create account</button></form></section>
+<%- include('partials/foot') %>

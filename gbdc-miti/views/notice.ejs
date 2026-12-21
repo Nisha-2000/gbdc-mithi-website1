@@ -1,0 +1,9 @@
+<%- include('partials/head') %>
+<section class="wrap page"><a class="link" href="/notifications">← All notices</a>
+<% if(!n){ %><h1>Notice not found</h1><p class="muted">This notice may have been removed.</p><% } else { %>
+<article class="notice"><div class="meta"><span class="pill"><%= n.category %></span><% if(n.important){ %><span class="pill imp">Important</span><% } %><time><%= n.date %></time></div>
+<h1><%= n.title %></h1>
+<div class="prose"><%= n.body || 'Please see the attached document for details.' %></div>
+<% if(n.file){ %><% if(/\.(jpe?g|png|webp)$/i.test(n.file)){ %><img class="banner" src="/uploads/<%= n.file %>" alt="<%= n.title %>"><% } else { %><iframe src="/uploads/<%= n.file %>" title="<%= n.title %>"></iframe><% } %>
+<p><a class="btn" href="/uploads/<%= n.file %>" target="_blank" rel="noopener">Open / download attachment</a></p><% } %></article><% } %></section>
+<%- include('partials/foot') %>

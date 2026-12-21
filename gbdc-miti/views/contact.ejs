@@ -1,0 +1,25 @@
+<%- include('partials/head') %>
+<section class="wrap page"><h1>Contact Us</h1><div class="split">
+<div><p><b>Address</b><br><%= C.address %></p><p><b>Email</b><br><a href="mailto:<%= C.email %>"><%= C.email %></a></p>  <p><b>Phone</b><br>
+    <a href="tel:<%= C.phone %>"><%= C.phone %></a>
+  </p><p><b>Office hours</b><br>Monday to Friday, 8:00 AM – 2:00 PM</p></div>
+<form method="post" class="form" data-validate novalidate>
+<% if(sent){ %>
+  <p class="ok" id="sentMsg" role="status">Thank you. Your message has been sent to the college office.</p>
+  <script>
+    setTimeout(function(){
+      var m = document.getElementById('sentMsg');
+      if(!m) return;
+      m.classList.add('hide');
+      setTimeout(function(){ m.remove(); }, 700);
+    }, 5000);
+  </script>
+<% } %>  <% if(fail){ %><p class="err"><%= fail %></p><% } %>
+  <input type="hidden" name="_csrf" value="<%= csrf %>"><input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <%- include('partials/field',{rule:'name',id:'name',label:'Full name',type:'text',req:1,value:vals.name,error:errors.name,attrs:'autocomplete="name" maxlength="80"'}) %>
+  <%- include('partials/field',{rule:'email',id:'email',label:'Email address',type:'email',req:1,value:vals.email,error:errors.email,attrs:'autocomplete="email" maxlength="120"'}) %>
+  <%- include('partials/field',{rule:'phone',id:'phone',label:'Phone (optional)',type:'tel',value:vals.phone,error:errors.phone,attrs:'autocomplete="tel" maxlength="15"'}) %>
+  <%- include('partials/field',{rule:'subject',id:'subject',label:'Subject',type:'text',req:1,value:vals.subject,error:errors.subject,attrs:'maxlength="120"'}) %>
+  <%- include('partials/field',{rule:'message',id:'message',label:'Message',type:'textarea',req:1,value:vals.message,error:errors.message}) %>
+  <button class="btn">Send message</button></form></div></section>
+<%- include('partials/foot') %>

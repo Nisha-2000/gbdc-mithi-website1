@@ -1,0 +1,15 @@
+<%- include('partials/head') %>
+<section class="wrap page"><h1>Programs offered</h1>
+<% PROGRAMS.forEach(g=>{ %><h2 id="<%= g.id %>" style="scroll-margin-top:96px"><%= g.group %></h2>
+<% g.items.forEach(p=>{ %><article class="prog" id="<%= p.slug %>">
+  <div>
+    <h3><%= p.name %> 🎓</h3>
+    <span class="pill"><%= p.years %></span>
+    <% if(g.id === 'bs'){ %>
+      <p class="affil-line"> Affiliated with University of Sindh, Jamshoro</p>
+    <% } %>
+  </div>
+  <div><b>Subjects</b><ul><% p.subjects.forEach(s=>{ %><li><%= s %></li><% }) %></ul></div>
+  <div><b>Career paths</b><p><%= p.path %></p></div>
+</article><% }) %><% }) %>
+<p class="muted"><strong>Note: Admission policy and eligibility follow the rules of the relevant board / university and are announced in Notifications.</strong></p></section><%- include('partials/foot') %>

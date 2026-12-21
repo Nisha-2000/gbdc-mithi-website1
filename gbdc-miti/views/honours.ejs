@@ -1,0 +1,8 @@
+<%- include('partials/head') %>
+<section class="wrap page"><h1>Honours &amp; Recognition</h1>
+<% const groups = groupHonours(typeof honours!=='undefined' ? honours : []); %>
+<% if(!groups.length){ %><p class="muted center">No entries yet. Please check back soon.</p><% } %>
+<% groups.forEach(g=>{ %>
+<h2><%= g.title %></h2>
+<div class="honlist"><% g.list.forEach(h=>{ %><%- include('partials/honour-row', { h }) %><% }) %></div>
+<% }) %></section><%- include('partials/foot') %>
