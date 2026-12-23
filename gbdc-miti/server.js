@@ -11,7 +11,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 
 const app = express();
-
+app.set('trust proxy', 1);  
 // Connect to the Turso database
 const db = require('./database');
 
@@ -376,12 +376,17 @@ console.log('Index template exists:',
   fs.existsSync(path.join(app.get('views'), 'index.ejs'))
 );
 app.disable('x-powered-by');
+app.get('/favicon.ico', (req, res) => res.status(204).end());
+app.use(['/img', '/uploads', '/css', '/js'], express.static(path.join(__dirname, 'public')));
 app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }); next(); });
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
 
 
-
+app.use('/admin', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 const SessionStore = session.Store;
 
