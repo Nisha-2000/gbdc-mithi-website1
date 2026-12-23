@@ -552,7 +552,18 @@ const galleryUpload = multer({
     cb(null, /\.(jpe?g|jfif|png|webp|gif|avif|bmp)$/i.test(file.originalname))
 });
 const auth = (req, res, next) => req.session.admin ? next() : res.redirect('/admin/login');
-const csrf = (req, res, next) => req.body._csrf === req.session.csrf ? next() : res.status(403).send('Invalid form token. Go back and reload the page.');
+const csrf = (req, res, next) => {
+  if (req.body && req.body._csrf && req.body._csrf === req.session.csrf) return next();
+
+  console.log('CSRF FAIL', {
+    url: req.originalUrl,
+    body: req.body && req.body._csrf,
+    session: req.session && req.session.csrf,
+    type: req.headers['content-type']
+  });
+
+  res.status(403).send('Invalid form token. Go back and reload the page.');
+};
 const guarded = (route, ...h) => app.post(route, auth, upload.single('file'), csrf, ...h);
 const rm = f => { if (f) { f = f.replace(/^\/uploads\//, ''); if (!f.startsWith('/') && !f.includes('..')) fs.unlink(path.join(UP, f), () => {}); } };
 
@@ -1086,14 +1097,18 @@ app.post('/admin/login', csrf, async (req, res, next) => {
     if (a && bcrypt.compareSync(req.body.password || '', a.hash)) {
       tries.delete(req.ip);
 
-      return req.session.regenerate(error => {
-        if (error) return next(error);
+     return req.session.regenerate(error => {
+  if (error) return next(error);
 
-        req.session.admin = true;
-        req.session.adminId = a.id;
+  req.session.admin = true;
+  req.session.adminId = a.id;
+  req.session.csrf = crypto.randomBytes(16).toString('hex');
 
-        res.redirect('/admin');
-      });
+  req.session.save(err => {
+    if (err) return next(err);
+    res.redirect('/admin');
+  });
+});
     }
 
     n.c++;
@@ -1181,12 +1196,17 @@ app.post('/admin/register', csrf, async (req, res, next) => {
 const id = Number(result.lastInsertRowid);
     if (first) {
       return req.session.regenerate(error => {
-        if (error) return next(error);
+  if (error) return next(error);
 
-        req.session.admin = true;
-        req.session.adminId = id;
-        res.redirect('/admin');
-      });
+  req.session.admin = true;
+  req.session.adminId = id;
+  req.session.csrf = crypto.randomBytes(16).toString('hex');
+
+  req.session.save(err => {
+    if (err) return next(err);
+    res.redirect('/admin');
+  });
+});
     }
 
     res.redirect('/admin?pw=added#pw');
