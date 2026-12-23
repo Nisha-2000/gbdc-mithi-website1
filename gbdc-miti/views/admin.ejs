@@ -52,7 +52,7 @@ const del = (t,id) => `<form method="post" action="/admin/${t}/${id}/delete" ons
           <label>Date<input type="date" name="date"></label>
           <label class="chk"><input type="checkbox" name="important" value="1"> Mark as important (pinned to top)</label>
           <label class="full">Details (optional)<textarea name="body" rows="3"></textarea></label>
-          <label>Attachment (PDF / image, max 8 MB)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
+          <label>Attachment (PDF / image, max 4 MB)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
 
           <button class="btn">Publish</button>
         </form>
@@ -161,7 +161,7 @@ const del = (t,id) => `<form method="post" action="/admin/${t}/${id}/delete" ons
   <td>
     <% if (person.photo) { %>
       <img
-        src="/uploads/<%= person.photo %>"
+        src="<%= fileUrl(person.photo) %>"
         alt="<%= person.name %>"
         style="width:70px;height:70px;object-fit:cover;border-radius:6px;">
     <% } else { %>
@@ -283,7 +283,7 @@ const del = (t,id) => `<form method="post" action="/admin/${t}/${id}/delete" ons
 
           <td>
             <% if (person.photo) { %>
-              <img src="/uploads/<%= person.photo %>"
+              <img src="<%= fileUrl(person.photo) %>"
                    alt="<%= person.name %>"
                    style="width:55px;height:65px;object-fit:contain;">
             <% } else { %>
@@ -690,7 +690,7 @@ document.querySelectorAll('[data-edit-faculty]').forEach(button => {
           <label>Date<input type="date" name="date" required></label>
           <label>Presented by / Visitor<input name="by" maxlength="200" placeholder="Name and designation"></label>
           <label class="full">Description<textarea name="text" rows="3" required placeholder="Enter the details..."></textarea></label>
-          <label>Photo (JPG, PNG or WebP; max 8 MB)<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp" required></label>
+          <label>Photo (JPG, PNG or WebP; max 4 MB)<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp" required></label>
 
           <button class="btn">Add Honours Entry</button>
         </form>
@@ -701,7 +701,7 @@ document.querySelectorAll('[data-edit-faculty]').forEach(button => {
             <tr>
               <td>
                 <% if(h.photo){ %>
-src="<%= h.photo ? (h.photo.startsWith('http') ? h.photo : '/uploads/' + h.photo) : 'https://placehold.co/500x600?text=Photo' %>"                <% } %>
+src="<%= h.photo ? fileUrl(h.photo) : 'https://placehold.co/500x600?text=Photo' %>"                <% } %>
               </td>
               <td>
                 <b><%= h.title %></b><br>
@@ -737,7 +737,7 @@ src="<%= h.photo ? (h.photo.startsWith('http') ? h.photo : '/uploads/' + h.photo
         <table class="tbl">
           <% labs.forEach(l=>{ %>
             <tr>
-              <td><img src="/uploads/<%= l.photo %>" width="60" alt=""></td>
+              <td><img src="<%= fileUrl(l.photo) %>" width="60" alt=""></td>
               <td><%= l.lab %> — <%= l.caption %></td>
               <td><%- del('labs',l.id) %></td>
             </tr>
@@ -754,7 +754,7 @@ src="<%= h.photo ? (h.photo.startsWith('http') ? h.photo : '/uploads/' + h.photo
           <input type="hidden" name="_csrf" value="<%= csrf %>">
 
           <label>Photo caption<input name="caption" required maxlength="100" placeholder="Annual college function"></label>
-          <label>Photo (JPG, PNG, WebP or GIF; max 8 MB)<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.jfif" required></label>
+          <label>Photo (JPG, PNG, WebP or GIF; max 4 MB)<input type="file" name="file" accept=".jpg,.jpeg,.png,.webp,.gif,.avif,.bmp,.jfif" required></label>
 
           <button class="btn">Upload Gallery Photo</button>
         </form>
@@ -765,10 +765,10 @@ src="<%= h.photo ? (h.photo.startsWith('http') ? h.photo : '/uploads/' + h.photo
         <table class="tbl">
           <% gallery.forEach(g=>{ %>
             <tr>
-              <td><img src="/img/gallery/<%= g.photo %>" width="90" alt=""></td>
+              <td><img src="<%= galleryUrl(g.photo) %>" width="90" alt=""></td>
               <td><%= g.caption %></td>
               <td>
-                <form method="post" action="/admin/gallery/<%= encodeURIComponent(g.photo) %>/delete" onsubmit="return confirm('Delete this gallery photo?')">
+                <form method="post" action="/admin/gallery/<%= g.id %>/delete" onsubmit="return confirm('Delete this gallery photo?')">
                   <input type="hidden" name="_csrf" value="<%= csrf %>">
                   <button class="btn sm danger">Delete</button>
                 </form>

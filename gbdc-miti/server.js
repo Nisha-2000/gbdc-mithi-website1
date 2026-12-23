@@ -18,8 +18,7 @@ const db = require('./database');
 
 // Temporary local upload directory.
 // We will handle permanent cloud file storage separately.
-const UP = path.join(__dirname, 'public/uploads');
-fs.mkdirSync(UP, { recursive: true });
+const UP = path.join(__dirname, 'public/uploads'); // legacy uploads (read-only on Vercel)
 
 
 
@@ -71,8 +70,8 @@ function checkMail(tries = 5) {
   });
 }
 
-if (transporter) checkMail();
-else console.log('Email: NOT configured.');
+if (transporter && !process.env.VERCEL) checkMail();
+else if (!transporter) console.log('Email: NOT configured.');
 
 // ---- Password validation ----
 const strongPw = (pw, user = '') => {
@@ -127,13 +126,6 @@ const validContact = b => {
 
 // ---- Startup sample data: Turso ----
 async function initializeStartupData() {
-await db.execute(`
-  CREATE TABLE IF NOT EXISTS sessions (
-    sid TEXT PRIMARY KEY,
-    sess TEXT NOT NULL,
-    expire INTEGER NOT NULL
-  )
-`);
   const slides = await db.execute(
     'SELECT 1 FROM slides LIMIT 1'
   );
@@ -253,15 +245,22 @@ await importExistingGallery();
   console.log('Turso startup data checked successfully.');
 }
 
-const startupReady = initializeStartupData().catch(error => {
-  console.error('Turso startup initialization failed:', error);
-  throw error;
-});
-
+// Runs once per server instance. If it fails it is retried on the next request.
+let startupPromise = null;
+function ensureStartup() {
+  if (!startupPromise) {
+    startupPromise = initializeStartupData().catch(error => {
+      console.error('Turso startup initialization failed:', error);
+      startupPromise = null;
+      throw error;
+    });
+  }
+  return startupPromise;
+}
 
 app.use(async (req, res, next) => {
   try {
-    await startupReady;
+    await ensureStartup();
     next();
   } catch (error) {
     next(error);
@@ -378,7 +377,6 @@ console.log('Index template exists:',
 );
 app.disable('x-powered-by');
 // app.get('/favicon.ico', (req, res) => res.status(204).end());
-app.use(['/img', '/uploads', '/css', '/js'], express.static(path.join(__dirname, 'public')));
 app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }); next(); });
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
@@ -472,9 +470,14 @@ app.use('/admin', (req, res, next) => {
 
 const cookieSession = require('cookie-session');
 
+if (!process.env.SESSION_SECRET) {
+  console.error('SESSION_SECRET is NOT set. Add it in Vercel > Settings > Environment Variables, otherwise admin login will not be reliable.');
+}
+const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+
 app.use(cookieSession({
   name: 'gbdc_sess',
-  keys: [process.env.SESSION_SECRET],
+  keys: [SESSION_SECRET],
   maxAge: 2 * 60 * 60 * 1000,
   httpOnly: true,
   sameSite: 'lax',
@@ -531,41 +534,58 @@ app.use(async (req, res, next) => {
 });
 
 
+// ---- File uploads: kept in memory, then stored in Vercel Blob ----
+// (Vercel's filesystem is read-only, so files can NOT be written to disk.)
+// NOTE: Vercel limits a request body to about 4.5 MB, so the limit here is 4 MB.
+const { put, del: delBlob } = require('@vercel/blob');
+const MAX_UPLOAD = 4 * 1024 * 1024;
+
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: UP,
-    filename: (req, f, cb) => cb(null, crypto.randomBytes(8).toString('hex') + path.extname(f.originalname).toLowerCase())
-  }),
-  limits: { fileSize: 8 * 1024 * 1024 },
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_UPLOAD },
   fileFilter: (req, f, cb) => cb(null, /\.(pdf|jpe?g|png|webp)$/i.test(f.originalname))
 });
 
-const galFs = require('fs');
-
-const galleryDir = path.join(__dirname, 'public', 'img', 'gallery');
-galFs.mkdirSync(galleryDir, { recursive: true });
-
 const galleryUpload = multer({
-  storage: multer.diskStorage({
-    destination: galleryDir,
-    filename: (req, file, cb) => {
-      const caption = String(req.body.caption || 'college-photo')
-        .normalize('NFKD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .slice(0, 50) || 'college-photo';
-
-      cb(null, Date.now() + '-' + caption + '-' +
-        crypto.randomBytes(4).toString('hex') +
-        path.extname(file.originalname).toLowerCase());
-    }
-  }),
-  limits: { fileSize: 8 * 1024 * 1024 },
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_UPLOAD },
   fileFilter: (req, file, cb) =>
     cb(null, /\.(jpe?g|jfif|png|webp|gif|avif|bmp)$/i.test(file.originalname))
 });
+
+// Saves an uploaded file to Vercel Blob and returns its public https URL
+async function saveFile(file, folder = 'uploads') {
+  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    throw new Error('BLOB_READ_WRITE_TOKEN is not set. Create a Blob store in Vercel (Storage tab) and connect it to this project.');
+  }
+  const name = crypto.randomBytes(8).toString('hex') + path.extname(file.originalname).toLowerCase();
+  const blob = await put(folder + '/' + name, file.buffer, {
+    access: 'public',
+    addRandomSuffix: true,
+    contentType: file.mimetype
+  });
+  return blob.url;
+}
+
+// Turns a stored value into a URL the browser can open:
+//   https://...  -> Blob file (new uploads)
+//   /something   -> already a site path
+//   name.jpg     -> old file kept in public/uploads
+app.locals.fileUrl = f => {
+  if (!f) return '';
+  f = String(f);
+  if (/^https?:\/\//i.test(f) || f.startsWith('/')) return f;
+  return '/uploads/' + encodeURIComponent(f);
+};
+
+// Same idea for gallery pictures (old ones live in public/img/gallery)
+app.locals.galleryUrl = f => {
+  if (!f) return '';
+  f = String(f);
+  if (/^https?:\/\//i.test(f) || f.startsWith('/')) return f;
+  return '/img/gallery/' + encodeURIComponent(f);
+};
+
 const auth = (req, res, next) => req.session.admin ? next() : res.redirect('/admin/login');
 const csrf = (req, res, next) => {
   if (req.body && req.body._csrf && req.body._csrf === req.session.csrf) return next();
@@ -580,13 +600,18 @@ const csrf = (req, res, next) => {
   res.status(403).send('Invalid form token. Go back and reload the page.');
 };
 const guarded = (route, ...h) => app.post(route, auth, upload.single('file'), csrf, ...h);
-const rm = f => { if (f) { f = f.replace(/^\/uploads\//, ''); if (!f.startsWith('/') && !f.includes('..')) fs.unlink(path.join(UP, f), () => {}); } };
+// Deletes a file from Vercel Blob (old files in public/uploads are simply left alone)
+const rm = async f => {
+  if (f && /^https?:\/\//i.test(f)) {
+    try { await delBlob(f); } catch (e) { console.error('Could not delete blob:', e.message); }
+  }
+};
 
 // ---------- public pages ----------
 
 app.get('/', async (req, res, next) => {
   try {
-    const [noticesResult, winsResult, slidesResult] = await Promise.all([
+    const [noticesResult, winsResult, slidesResult, galleryResult] = await Promise.all([
       db.execute(
         'SELECT * FROM notifications ORDER BY important DESC, date DESC, id DESC LIMIT 6'
       ),
@@ -595,6 +620,9 @@ app.get('/', async (req, res, next) => {
       ),
       db.execute(
         'SELECT * FROM slides ORDER BY pos, id'
+      ),
+      db.execute(
+        'SELECT id, photo, caption FROM gallery ORDER BY id ASC'
       )
     ]);
 
@@ -602,7 +630,8 @@ app.get('/', async (req, res, next) => {
       title: 'Home',
       notices: noticesResult.rows,
       wins: winsResult.rows,
-      slides: slidesResult.rows
+      slides: slidesResult.rows,
+      gallery: galleryResult.rows
     });
 
   } catch (error) {
@@ -762,7 +791,7 @@ guarded('/admin/alumni', async (req, res, next) => {
 
       if (!existing) return res.redirect('/admin#alumni');
 
-      const photo = req.file ? req.file.filename : existing.photo;
+      const photo = req.file ? await saveFile(req.file) : existing.photo;
 
       await db.execute({
         sql: `UPDATE alumni
@@ -785,7 +814,7 @@ guarded('/admin/alumni', async (req, res, next) => {
         args: [
           name, degree, passing_year, designation,
           organization, story,
-          req.file ? req.file.filename : null,
+          req.file ? await saveFile(req.file) : null,
           order
         ]
       });
@@ -840,7 +869,7 @@ guarded('/admin/alumni/add', async (req, res, next) => {
           designation || '',
           organization || '',
           story,
-          req.file ? '/uploads/' + req.file.filename : '',
+          req.file ? await saveFile(req.file) : '',
           Number(display_order) || 0
         ]
       });
@@ -880,7 +909,7 @@ guarded('/admin/alumni/update/:id', async (req, res, next) => {
       }
 
       const photo = req.file
-        ? '/uploads/' + req.file.filename
+        ? await saveFile(req.file)
         : existing.photo;
 
       await db.execute({
@@ -1281,7 +1310,6 @@ guarded('/admin/notifications', async (req, res, next) => {
       !CATS.includes(req.body.category) ||
       !req.file
     ) {
-      if (req.file) rm(req.file.filename);
       return res.redirect('/admin#notices');
     }
 
@@ -1295,7 +1323,7 @@ guarded('/admin/notifications', async (req, res, next) => {
         title,
         CATS.includes(category) ? category : 'General',
         body || '',
-        req.file.filename,
+        await saveFile(req.file),
         important ? 1 : 0,
         date || ''
       ]
@@ -1342,7 +1370,7 @@ guarded('/admin/principals', async (req, res, next) => {
       }
 
       const photo = req.file
-        ? req.file.filename
+        ? await saveFile(req.file)
         : existing.photo;
 
       await db.execute({
@@ -1375,7 +1403,7 @@ guarded('/admin/principals', async (req, res, next) => {
           qualification || '',
           start_year || '',
           end_year || '',
-          req.file ? req.file.filename : null,
+          req.file ? await saveFile(req.file) : null,
           order
         ]
       });
@@ -1425,7 +1453,7 @@ guarded('/admin/faculty', async (req, res, next) => {
       }
 
       const photo = req.file
-        ? req.file.filename
+        ? await saveFile(req.file)
         : existing.photo;
 
       await db.execute({
@@ -1456,7 +1484,7 @@ guarded('/admin/faculty', async (req, res, next) => {
           designation,
           subject,
           safeDepartment,
-          req.file ? req.file.filename : null
+          req.file ? await saveFile(req.file) : null
         ]
       });
     }
@@ -1479,7 +1507,7 @@ guarded('/admin/achievements', async (req, res, next) => {
       args: [
         title,
         detail || '',
-        req.file ? req.file.filename : null,
+        req.file ? await saveFile(req.file) : null,
         ACATS.includes(category) ? category : 'Other',
         LEVELS.includes(level) ? level : 'District'
       ]
@@ -1516,7 +1544,7 @@ guarded('/admin/honours', async (req, res, next) => {
         title.trim(),
         (by || '').trim(),
         (text || '').trim(),
-        '/uploads/' + req.file.filename
+        await saveFile(req.file)
       ]
     });
 
@@ -1552,7 +1580,7 @@ guarded('/admin/labs', async (req, res, next) => {
         args: [
           req.body.lab,
           req.body.caption || '',
-          req.file.filename
+          await saveFile(req.file)
         ]
       });
     }
@@ -1574,7 +1602,7 @@ guarded('/admin/slides', async (req, res, next) => {
         args: [
           req.body.title || '',
           req.body.caption || '',
-          '/uploads/' + req.file.filename,
+          await saveFile(req.file),
           Number(req.body.pos) || 9
         ]
       });
@@ -1640,7 +1668,7 @@ for (const [t, anchor] of [
       const r = result.rows[0];
 
       if (r) {
-        rm(r.file || r.photo || r.img);
+        await rm(r.file || r.photo || r.img);
 
         await db.execute({
           sql: `DELETE FROM ${t} WHERE id = ?`,
@@ -1807,65 +1835,23 @@ app.get('/honours', async (req, res, next) => {
 
 
 app.post('/admin/gallery', auth, galleryUpload.single('file'), csrf, async (req, res, next) => {
-  if (!req.file) {
-    return res.status(400).send('Please choose a valid gallery photo.');
-  }
-
-  const caption = String(req.body.caption || '').trim();
-
-  if (!caption) {
-    galFs.unlink(req.file.path, () => {});
-    return res.status(400).send('Please enter a photo caption.');
-  }
-
   try {
+    if (!req.file) {
+      return res.status(400).send('Please choose a valid gallery photo (JPG, PNG, WebP or GIF, max 4 MB).');
+    }
+
+    const caption = String(req.body.caption || '').trim();
+
+    if (!caption) {
+      return res.status(400).send('Please enter a photo caption.');
+    }
+
+    const url = await saveFile(req.file, 'gallery');
+
     await db.execute({
       sql: `INSERT INTO gallery (photo, caption)
             VALUES (?, ?)`,
-      args: [req.file.filename, caption]
-    });
-
-    return res.redirect('/admin#gallery');
-
-  } catch (err) {
-    galFs.unlink(req.file.path, () => {});
-    console.error('Gallery database insert failed:', err);
-    return res.status(500).send('Could not save the gallery entry.');
-  }
-});
-
-
-app.post('/admin/gallery/:filename/delete', auth, csrf, async (req, res, next) => {
-  try {
-    const filename = req.params.filename;
-
-    // Only permit a plain filename, never a path.
-    if (!filename || path.basename(filename) !== filename) {
-      return res.status(400).send('Invalid gallery filename.');
-    }
-
-    const result = await db.execute({
-      sql: 'SELECT id, photo FROM gallery WHERE photo = ?',
-      args: [filename]
-    });
-
-    const photo = result.rows[0];
-
-    if (!photo) {
-      return res.redirect('/admin#gallery');
-    }
-
-    const fullPath = path.join(galleryDir, photo.photo);
-
-    await db.execute({
-      sql: 'DELETE FROM gallery WHERE id = ?',
-      args: [photo.id]
-    });
-
-    galFs.unlink(fullPath, err => {
-      if (err && err.code !== 'ENOENT') {
-        console.error('Could not delete gallery image:', err.message);
-      }
+      args: [url, caption]
     });
 
     return res.redirect('/admin#gallery');
@@ -1875,6 +1861,33 @@ app.post('/admin/gallery/:filename/delete', auth, csrf, async (req, res, next) =
   }
 });
 
+// Delete by id (works for both old filenames and new Blob URLs)
+app.post('/admin/gallery/:id/delete', auth, csrf, async (req, res, next) => {
+  try {
+    const result = await db.execute({
+      sql: 'SELECT id, photo FROM gallery WHERE id = ?',
+      args: [Number(req.params.id)]
+    });
+
+    const photo = result.rows[0];
+
+    if (photo) {
+      await rm(photo.photo);
+      await db.execute({
+        sql: 'DELETE FROM gallery WHERE id = ?',
+        args: [photo.id]
+      });
+    }
+
+    return res.redirect('/admin#gallery');
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+const galleryDir = path.join(__dirname, 'public', 'img', 'gallery');
+const galFs = fs;
 
 const GALLERY_CAPTIONS = [
   { photo: 'gallery-1.jpeg', caption: 'College main building' },
@@ -1906,37 +1919,42 @@ async function insertGalleryPhoto(photo, caption) {
   });
 }
 
-const existingGalleryFiles = galFs
-  .readdirSync(galleryDir)
-  .filter(file => galleryImageOK.test(file))
-  .sort();
+// Old pictures that were committed to public/img/gallery are added to the database once.
+// Safe on Vercel: it only READS the folder, and never adds a picture twice.
+async function importExistingGallery() {
+  // 1) Clean up duplicate rows created by an earlier version of this import:
+  //    remove "/img/gallery/<name>" rows when the plain "<name>" row already exists.
+  await db.execute(`
+    DELETE FROM gallery
+    WHERE photo LIKE '/img/gallery/%'
+      AND EXISTS (
+        SELECT 1 FROM gallery g2
+        WHERE g2.photo = substr(gallery.photo, 14)
+      )
+  `);
 
+  // 2) Add pictures from public/img/gallery that are not in the database yet
+  let files = [];
+  try {
+    files = fs.readdirSync(galleryDir).filter(file => galleryImageOK.test(file)).sort();
+  } catch (e) {
+    return; // folder not available: nothing to import
+  }
 
-  async function importExistingGallery() {
-  for (const file of existingGalleryFiles) {
-    const photoPath = '/img/gallery/' + file;
-
+  for (const file of files) {
     await db.execute({
       sql: `INSERT INTO gallery (photo, caption)
             SELECT ?, ?
             WHERE NOT EXISTS (
-              SELECT 1 FROM gallery WHERE photo = ?
+              SELECT 1 FROM gallery WHERE photo = ? OR photo = ?
             )`,
-      args: [photoPath, '', photoPath]
+      args: [file, galleryCaptionMap.get(file) || '', file, '/img/gallery/' + file]
     });
   }
 }
 
 const galPath = require('path');
-app.locals.getGallery = async () => {
-  const result = await db.execute(`
-    SELECT id, photo, caption
-    FROM gallery
-    ORDER BY id ASC
-  `);
-
-  return result.rows;
-};
+// (gallery rows are now loaded in the '/' route)
 
 // ---- Leaders (home page) ----
 // photo: file name in public/img/leaders/  (null = dummy picture)
@@ -1956,18 +1974,29 @@ app.locals.leaders = [
   //   photo: null, email: '', phone: '', message: LEADER_PLACEHOLDER }
 ];
 
+// ---- Error handler (shows a readable message and logs the real error in Vercel Logs) ----
+app.use((err, req, res, next) => {
+  console.error('Request error:', req.method, req.originalUrl, err);
+
+  if (res.headersSent) return next(err);
+
+  if (err && err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).send('File is too large. Maximum size is 4 MB. Please choose a smaller file.');
+  }
+  if (err && err.name === 'MulterError') {
+    return res.status(400).send('Upload error: ' + err.message);
+  }
+  res.status(500).send('Something went wrong. Please go back and try again.');
+});
+
 const PORT = process.env.PORT || 3000;
 
-if (process.env.NODE_ENV !== "production") {
-  startupReady
-    .then(() => {
-      app.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`);
-      });
-    })
-    .catch(err => {
-      console.error(err);
-      process.exit(1);
-    });
+// Locally: start a normal server. On Vercel the exported app is used instead.
+if (!process.env.VERCEL) {
+  app.listen(PORT, () => {
+    console.log(`Server running on http://localhost:${PORT}`);
+    ensureStartup().catch(() => {});
+  });
 }
+
 module.exports = app;

@@ -5,5 +5,4 @@ data.db
 *.sqlite3
 .DS_Store
 npm-debug.log
-public/uploads/*
-!public/uploads/.gitkeep
+.vercel

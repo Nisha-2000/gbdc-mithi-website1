@@ -189,7 +189,7 @@ html[data-mode=dark] .principal-placeholder {
             <% if (person.photo) { %>
 
               <img
-                src="/uploads/<%= person.photo %>"
+                src="<%= fileUrl(person.photo) %>"
                 alt="<%= person.name %>"
                 onerror="this.style.display='none';this.nextElementSibling.style.display='flex';">
 

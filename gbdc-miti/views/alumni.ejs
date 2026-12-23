@@ -147,7 +147,7 @@ html[data-mode=dark] .alumni-page .alumni-photo {
           <div class="alumni-photo">
             <% if (person.photo) { %>
               <img
-                src="/uploads/<%= person.photo %>"
+                src="<%= fileUrl(person.photo) %>"
                 alt="<%= person.name %>"
                 onerror="this.onerror=null;this.src='https://placehold.co/500x600?text=Alumni+Photo';">
             <% } else { %>

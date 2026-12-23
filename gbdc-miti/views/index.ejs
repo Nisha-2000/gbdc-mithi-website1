@@ -149,9 +149,9 @@
       <!-- <a class="nt" href="/notifications/<%= n.id %>"><b><%= n.title %></b></a> -->
       <span class="pill"><%= n.category %></span><% if(n.important){ %><span class="pill imp">Important</span><% } %><% if(n.file){ %><span class="pill">📎 PDF / file</span><% } %></div>
     <!-- <% if(n.file){ %>
-      <a class="link" href="/uploads/<%= n.file %>" target="_blank" rel="noopener">Open attachment</a>
+      <a class="link" href="<%= fileUrl(n.file) %>" target="_blank" rel="noopener">Open attachment</a>
       <% } %> -->
-      <a class="link" href="<%= n.file ? '/uploads/' + n.file : '#' %>"
+      <a class="link" href="<%= n.file ? fileUrl(n.file) : '#' %>"
         target="_blank" rel="noopener"
         style="display:inline-block !important; visibility:visible !important;">
         Open attachment
@@ -163,7 +163,7 @@
     <% g.items.forEach(p=>{ %><a class="card" href="/programs#<%= p.slug %>"><h3><%= p.name %></h3><p class="muted"><%= p.years %></p><p><%= p.path %></p></a><% }) %></div><% }) %></section>
 <% if(wins.length){ %><section class="wrap"><div class="rowhead"><h2>Student Achievements</h2><a class="link" href="/achievements">All achievements</a></div>
   <div class="aslider"><div class="atrack"><% wins.forEach(w=>{ %><figure class="card win">
-    <% if(w.photo){ %><img src="/uploads/<%= w.photo %>" alt="<%= w.title %>" loading="lazy"><% } else { %><img src="/img/dummy-achievement.svg" alt="" loading="lazy"><% } %>
+    <% if(w.photo){ %><img src="<%= fileUrl(w.photo) %>" alt="<%= w.title %>" loading="lazy"><% } else { %><img src="/img/dummy-achievement.svg" alt="" loading="lazy"><% } %>
     <figcaption><b><%= w.title %></b><span class="pill"><%= w.level %></span><p><%= w.detail %></p></figcaption></figure><% }) %></div>
   <button class="aprev" aria-label="Previous">‹</button><button class="anext" aria-label="Next">›</button></div></section><% } %>
 <% const latest = latestHonours(typeof honours!=='undefined' ? honours : [], 2); %>
@@ -187,11 +187,11 @@
     </a>
   <% }) %>
 </div>
-  <% const GAL = getGallery(); %>
+  <% const GAL = gallery || []; %>
 <% if(GAL.length){ %>
 <section class="wrap" id="gallery"><h2>Campus Gallery</h2></section>
 <section class="carousel<%= GAL.length<2?' one':'' %>" aria-roledescription="carousel" aria-label="Campus gallery">
-  <% GAL.forEach((g,i)=>{ %><figure class="slide"><img src="/img/gallery/<%= encodeURIComponent(g.photo) %>" alt="<%= g.caption %>" <%- i?'loading="lazy"':'' %> onerror="this.onerror=null;this.src='/img/dummy-achievement.svg'">
+  <% GAL.forEach((g,i)=>{ %><figure class="slide"><img src="<%= galleryUrl(g.photo) %>" alt="<%= g.caption %>" <%- i?'loading="lazy"':'' %> onerror="this.onerror=null;this.src='/img/dummy-achievement.svg'">
     </figure><% }) %>
   <button class="cprev" aria-label="Previous slide">‹</button><button class="cnext" aria-label="Next slide">›</button><div class="dots"></div>
 </section>

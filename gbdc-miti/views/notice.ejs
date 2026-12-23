@@ -4,6 +4,6 @@
 <article class="notice"><div class="meta"><span class="pill"><%= n.category %></span><% if(n.important){ %><span class="pill imp">Important</span><% } %><time><%= n.date %></time></div>
 <h1><%= n.title %></h1>
 <div class="prose"><%= n.body || 'Please see the attached document for details.' %></div>
-<% if(n.file){ %><% if(/\.(jpe?g|png|webp)$/i.test(n.file)){ %><img class="banner" src="/uploads/<%= n.file %>" alt="<%= n.title %>"><% } else { %><iframe src="/uploads/<%= n.file %>" title="<%= n.title %>"></iframe><% } %>
-<p><a class="btn" href="/uploads/<%= n.file %>" target="_blank" rel="noopener">Open / download attachment</a></p><% } %></article><% } %></section>
+<% if(n.file){ %><% if(/\.(jpe?g|png|webp)$/i.test(n.file)){ %><img class="banner" src="<%= fileUrl(n.file) %>" alt="<%= n.title %>"><% } else { %><iframe src="<%= fileUrl(n.file) %>" title="<%= n.title %>"></iframe><% } %>
+<p><a class="btn" href="<%= fileUrl(n.file) %>" target="_blank" rel="noopener">Open / download attachment</a></p><% } %></article><% } %></section>
 <%- include('partials/foot') %>
