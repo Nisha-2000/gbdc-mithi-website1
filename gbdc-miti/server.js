@@ -3,7 +3,7 @@ require('dotenv').config();
 const nodemailer = require('nodemailer');
 
 const express = require('express');
-const session = require('express-session');
+// const session = require('express-session');
 const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const path = require('path');
@@ -11,7 +11,8 @@ const fs = require('fs');
 const crypto = require('crypto');
 
 const app = express();
-app.set('trust proxy', 1);  
+app.set('trust proxy', 1); 
+app.get('/favicon.ico', (req, res) => res.status(204).end()); 
 // Connect to the Turso database
 const db = require('./database');
 
@@ -376,7 +377,7 @@ console.log('Index template exists:',
   fs.existsSync(path.join(app.get('views'), 'index.ejs'))
 );
 app.disable('x-powered-by');
-app.get('/favicon.ico', (req, res) => res.status(204).end());
+// app.get('/favicon.ico', (req, res) => res.status(204).end());
 app.use(['/img', '/uploads', '/css', '/js'], express.static(path.join(__dirname, 'public')));
 app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }); next(); });
 app.use(express.urlencoded({ extended: false }));
@@ -388,88 +389,97 @@ app.use('/admin', (req, res, next) => {
   next();
 });
 
-const SessionStore = session.Store;
+// const SessionStore = session.Store;
 
-class TursoSessionStore extends SessionStore {
-  async get(sid, callback) {
-    try {
-      const result = await db.execute({
-        sql: 'SELECT sess FROM sessions WHERE sid = ? AND expire > ?',
-        args: [sid, Date.now()]
-      });
+// class TursoSessionStore extends SessionStore {
+//   async get(sid, callback) {
+//     try {
+//       const result = await db.execute({
+//         sql: 'SELECT sess FROM sessions WHERE sid = ? AND expire > ?',
+//         args: [sid, Date.now()]
+//       });
 
-      callback(null, result.rows.length ? JSON.parse(result.rows[0].sess) : null);
-    } catch (error) {
-      callback(error);
-    }
-  }
+//       callback(null, result.rows.length ? JSON.parse(result.rows[0].sess) : null);
+//     } catch (error) {
+//       callback(error);
+//     }
+//   }
 
-  async set(sid, sess, callback = () => {}) {
-    try {
-      const expire = sess.cookie?.expires
-        ? new Date(sess.cookie.expires).getTime()
-        : Date.now() + (sess.cookie?.maxAge || 7200000);
+//   async set(sid, sess, callback = () => {}) {
+//     try {
+//       const expire = sess.cookie?.expires
+//         ? new Date(sess.cookie.expires).getTime()
+//         : Date.now() + (sess.cookie?.maxAge || 7200000);
 
-      await db.execute({
-        sql: `INSERT INTO sessions (sid, sess, expire)
-              VALUES (?, ?, ?)
-              ON CONFLICT(sid) DO UPDATE SET
-              sess = excluded.sess,
-              expire = excluded.expire`,
-        args: [sid, JSON.stringify(sess), expire]
-      });
+//       await db.execute({
+//         sql: `INSERT INTO sessions (sid, sess, expire)
+//               VALUES (?, ?, ?)
+//               ON CONFLICT(sid) DO UPDATE SET
+//               sess = excluded.sess,
+//               expire = excluded.expire`,
+//         args: [sid, JSON.stringify(sess), expire]
+//       });
 
-      callback(null);
-    } catch (error) {
-      callback(error);
-    }
-  }
+//       callback(null);
+//     } catch (error) {
+//       callback(error);
+//     }
+//   }
 
-  async destroy(sid, callback = () => {}) {
-    try {
-      await db.execute({
-        sql: 'DELETE FROM sessions WHERE sid = ?',
-        args: [sid]
-      });
-      callback(null);
-    } catch (error) {
-      callback(error);
-    }
-  }
+//   async destroy(sid, callback = () => {}) {
+//     try {
+//       await db.execute({
+//         sql: 'DELETE FROM sessions WHERE sid = ?',
+//         args: [sid]
+//       });
+//       callback(null);
+//     } catch (error) {
+//       callback(error);
+//     }
+//   }
 
-  async touch(sid, sess, callback = () => {}) {
-    try {
-      const expire = sess.cookie?.expires
-        ? new Date(sess.cookie.expires).getTime()
-        : Date.now() + (sess.cookie?.maxAge || 7200000);
+//   async touch(sid, sess, callback = () => {}) {
+//     try {
+//       const expire = sess.cookie?.expires
+//         ? new Date(sess.cookie.expires).getTime()
+//         : Date.now() + (sess.cookie?.maxAge || 7200000);
 
-      await db.execute({
-        sql: 'UPDATE sessions SET expire = ? WHERE sid = ?',
-        args: [expire, sid]
-      });
+//       await db.execute({
+//         sql: 'UPDATE sessions SET expire = ? WHERE sid = ?',
+//         args: [expire, sid]
+//       });
 
-      callback(null);
-    } catch (error) {
-      callback(error);
-    }
-  }
-}
+//       callback(null);
+//     } catch (error) {
+//       callback(error);
+//     }
+//   }
+// }
 
-app.use(session({
-  store: new TursoSessionStore(),
-  secret: process.env.SESSION_SECRET,
-  resave: false,
-  saveUninitialized: false,
-  cookie: {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
-    maxAge: 2 * 60 * 60 * 1000
-  }
+// app.use(session({
+//   store: new TursoSessionStore(),
+//   secret: process.env.SESSION_SECRET,
+//   resave: false,
+//   saveUninitialized: false,
+//   cookie: {
+//     httpOnly: true,
+//     sameSite: 'lax',
+//     secure: process.env.NODE_ENV === 'production',
+//     maxAge: 2 * 60 * 60 * 1000
+//   }
+// }));
+
+
+const cookieSession = require('cookie-session');
+
+app.use(cookieSession({
+  name: 'gbdc_sess',
+  keys: [process.env.SESSION_SECRET],
+  maxAge: 2 * 60 * 60 * 1000,
+  httpOnly: true,
+  sameSite: 'lax',
+  secure: process.env.NODE_ENV === 'production'
 }));
-
-
-
 
 
 app.use(async (req, res, next) => {
@@ -1102,18 +1112,11 @@ app.post('/admin/login', csrf, async (req, res, next) => {
     if (a && bcrypt.compareSync(req.body.password || '', a.hash)) {
       tries.delete(req.ip);
 
-     return req.session.regenerate(error => {
-  if (error) return next(error);
-
-  req.session.admin = true;
-  req.session.adminId = a.id;
-  req.session.csrf = crypto.randomBytes(16).toString('hex');
-
-  req.session.save(err => {
-    if (err) return next(err);
-    res.redirect('/admin');
-  });
-});
+  tries.delete(req.ip);
+req.session.admin = true;
+req.session.adminId = a.id;
+req.session.csrf = crypto.randomBytes(16).toString('hex');
+return res.redirect('/admin');
     }
 
     n.c++;
@@ -1200,19 +1203,11 @@ app.post('/admin/register', csrf, async (req, res, next) => {
 
 const id = Number(result.lastInsertRowid);
     if (first) {
-      return req.session.regenerate(error => {
-  if (error) return next(error);
-
-  req.session.admin = true;
-  req.session.adminId = id;
-  req.session.csrf = crypto.randomBytes(16).toString('hex');
-
-  req.session.save(err => {
-    if (err) return next(err);
-    res.redirect('/admin');
-  });
-});
-    }
+    req.session.admin = true;
+    req.session.adminId = id;
+    req.session.csrf = crypto.randomBytes(16).toString('hex');
+    return res.redirect('/admin');
+  }
 
     res.redirect('/admin?pw=added#pw');
 
@@ -1221,7 +1216,14 @@ const id = Number(result.lastInsertRowid);
   }
 });
 
-app.post('/admin/logout', csrf, (req, res) => req.session.destroy(() => res.redirect('/admin/login')));
+// app.post('/admin/logout', csrf, (req, res) => req.session.destroy(() => res.redirect('/admin/login')));
+
+
+
+app.post('/admin/logout', csrf, (req, res) => {
+  req.session = null;
+  res.redirect('/admin/login');
+});
 
 
 app.get('/admin', auth, async (req, res, next) => {
