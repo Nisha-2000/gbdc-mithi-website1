@@ -367,7 +367,14 @@ cards: [
     { label: 'Cutoff Page', url: 'https://seccap.dgcs.gos.pk/#/cutoff-2026' }    // paste the cutoff page address here when you have it
   ]
 };
+app.set('views', path.resolve(__dirname, 'views'));
 app.set('view engine', 'ejs');
+
+console.log('Server directory:', __dirname);
+console.log('Views directory:', app.get('views'));
+console.log('Index template exists:',
+  fs.existsSync(path.join(app.get('views'), 'index.ejs'))
+);
 app.disable('x-powered-by');
 app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }); next(); });
 app.use(express.urlencoded({ extended: false }));
