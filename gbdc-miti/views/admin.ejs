@@ -1,10 +1,9 @@
-
 <%- include('partials/head') %>
 <%
 const NT = f => /Senior librarian|physical\s*education|\bdpe\b/i.test(f.designation || '');
 %>
 <%
-const del = (t,id) => `<form method="post" action="/admin/${t}/${id}/delete" onsubmit="return confirm('Do you want to delete this?')"><input type="hidden" name="_csrf" value="${csrf}"><button class="btn sm danger">Delete</button></form>`;
+const del = (t,id) => (['notifications','achievements','honours','labs','slides'].includes(t) ? `<a class="btn sm" href="/admin/${t}/${id}/edit">Edit</a> ` : '') + `<form method="post" action="/admin/${t}/${id}/delete" onsubmit="return confirm('Do you want to delete this?')"><input type="hidden" name="_csrf" value="${csrf}"><button class="btn sm danger">Delete</button></form>`;
 %>
 
 <section class="wrap page">
@@ -768,6 +767,7 @@ src="<%= h.photo ? fileUrl(h.photo) : 'https://placehold.co/500x600?text=Photo' 
               <td><img src="<%= galleryUrl(g.photo) %>" width="90" alt=""></td>
               <td><%= g.caption %></td>
               <td>
+                <a class="btn sm" href="/admin/gallery/<%= g.id %>/edit">Edit</a>
                 <form method="post" action="/admin/gallery/<%= g.id %>/delete" onsubmit="return confirm('Delete this gallery photo?')">
                   <input type="hidden" name="_csrf" value="<%= csrf %>">
                   <button class="btn sm danger">Delete</button>

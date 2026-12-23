@@ -1,0 +1,22 @@
+<%- include('partials/head') %>
+<section class="wrap page narrow"><h1>Edit</h1>
+<form method="post" action="/admin/<%= t %>/<%= row.id %>/edit" enctype="multipart/form-data" class="form">
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <% fields.forEach(([col, label, type]) => { const v = row[col] ?? ''; %>
+    <label><%= label %>
+    <% if (Array.isArray(type)) { %>
+      <select name="<%= col %>">
+        <% type.forEach(o => { %><option value="<%= o %>" <%= String(o) === String(v) ? 'selected' : '' %>><%= col === 'important' ? (o === '1' ? 'Yes' : 'No') : o %></option><% }) %>
+      </select>
+    <% } else if (type === 'textarea') { %>
+      <textarea name="<%= col %>" rows="5"><%= v %></textarea>
+    <% } else { %>
+      <input type="<%= type || 'text' %>" name="<%= col %>" value="<%= v %>">
+    <% } %>
+    </label>
+  <% }) %>
+  <label>Replace file (optional, max 4 MB)<input type="file" name="file"></label>
+  <button class="btn">Save changes</button>
+  <a class="link" href="/admin#<%= anchor %>">Cancel</a>
+</form></section>
+<%- include('partials/foot') %>

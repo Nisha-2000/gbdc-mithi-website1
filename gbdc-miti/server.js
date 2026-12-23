@@ -125,6 +125,12 @@ const validContact = b => {
 
 // ---- Startup sample data: Turso ----
 async function initializeStartupData() {
+  await db.execute('CREATE TABLE IF NOT EXISTS media(name TEXT PRIMARY KEY, type TEXT, data BLOB)');
+  await db.execute('CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY)');
+  const seeded = await db.execute("SELECT 1 FROM meta WHERE k = 'seeded'");
+  if (seeded.rows.length) return;
+  const markSeeded = () => db.execute("INSERT OR IGNORE INTO meta(k) VALUES('seeded')");
+  if (!(await noAdmin())) return markSeeded(); // existing site: never re-add samples
   const slides = await db.execute(
     'SELECT 1 FROM slides LIMIT 1'
   );
@@ -241,6 +247,7 @@ async function initializeStartupData() {
 
   await initializeHonours();
 await importExistingGallery();
+  await markSeeded();
   console.log('Turso startup data checked successfully.');
 }
 
@@ -371,6 +378,17 @@ app.disable('x-powered-by');
 app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }); next(); });
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
+
+// Files stored in the database (names are random and never reused)
+app.get('/media/:name', async (req, res, next) => {
+  try {
+    await ensureStartup();
+    const r = (await db.execute({ sql: 'SELECT type, data FROM media WHERE name = ?', args: [req.params.name] })).rows[0];
+    if (!r) return res.status(404).send('Not found');
+    res.set('Cache-Control', 'public, max-age=31536000, immutable');
+    res.type(r.type).send(Buffer.from(r.data));
+  } catch (e) { next(e); }
+});
 
 // A missing file (image, icon, bot request...) must NOT create a session cookie.
 // Otherwise it can overwrite the login page's cookie and cause "Invalid form token".
@@ -568,16 +586,22 @@ const galleryUpload = multer({
 
 // Saves an uploaded file to Vercel Blob and returns its public https URL
 async function saveFile(file, folder = 'uploads') {
-  if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
-    throw new Error('No Blob store is connected. In Vercel: Storage > Create > Blob (choose PUBLIC access), connect it to this project, then redeploy.');
+  const ext = path.extname(file.originalname).toLowerCase();
+  const name = crypto.randomBytes(8).toString('hex') + ext;
+  try {
+    const blob = await put(folder + '/' + name, file.buffer, {
+      access: 'public', addRandomSuffix: true, contentType: file.mimetype
+    });
+    return blob.url;
+  } catch (e) {
+    // Blob not usable: keep the file in Turso so the upload still succeeds
+    console.error('Blob upload failed, saving in database instead:', e.message);
+    await db.execute({
+      sql: 'INSERT INTO media(name, type, data) VALUES(?,?,?)',
+      args: [name, file.mimetype, file.buffer]
+    });
+    return '/media/' + name;
   }
-  const name = crypto.randomBytes(8).toString('hex') + path.extname(file.originalname).toLowerCase();
-  const blob = await put(folder + '/' + name, file.buffer, {
-    access: 'public',
-    addRandomSuffix: true,
-    contentType: file.mimetype
-  });
-  return blob.url;
 }
 
 // Turns a stored value into a URL the browser can open:
@@ -623,6 +647,9 @@ const csrf = (req, res, next) => {
 const guarded = (route, ...h) => app.post(route, auth, upload.single('file'), csrf, ...h);
 // Deletes a file from Vercel Blob (old files in public/uploads are simply left alone)
 const rm = async f => {
+  if (f && String(f).startsWith('/media/')) {
+    await db.execute({ sql: 'DELETE FROM media WHERE name = ?', args: [String(f).slice(7)] });
+  }
   if (f && /^https?:\/\//i.test(f)) {
     try { await delBlob(f); } catch (e) { console.error('Could not delete blob:', e.message); }
   }
@@ -796,7 +823,7 @@ guarded('/admin/alumni', async (req, res, next) => {
       organization,
       story,
       display_order
-    } = req.body;
+    } = { name: '', degree: '', passing_year: '', designation: '', organization: '', story: '', ...req.body };
 
     const order = Number.isFinite(Number(display_order))
       ? Number(display_order)
@@ -1328,8 +1355,7 @@ guarded('/admin/notifications', async (req, res, next) => {
   try {
     if (
       !(req.body.title || '').trim() ||
-      !CATS.includes(req.body.category) ||
-      !req.file
+      !CATS.includes(req.body.category)
     ) {
       return res.redirect('/admin#notices');
     }
@@ -1344,7 +1370,7 @@ guarded('/admin/notifications', async (req, res, next) => {
         title,
         CATS.includes(category) ? category : 'General',
         body || '',
-        await saveFile(req.file),
+        req.file ? await saveFile(req.file) : null,
         important ? 1 : 0,
         date || ''
       ]
@@ -1705,6 +1731,47 @@ for (const [t, anchor] of [
   });
 }
 
+// ---------- edit: notices, achievements, honours, labs, slides, gallery ----------
+// field: [column, label, type or list of options]
+const EDIT = {
+  notifications: ['notices', 'file', [['title','Title'], ['category','Category',CATS], ['body','Details','textarea'], ['date','Date','date'], ['important','Important',['0','1']]]],
+  achievements: ['wins', 'photo', [['title','Title'], ['detail','Details','textarea'], ['category','Category',ACATS], ['level','Level',LEVELS]]],
+  honours: ['honours', 'photo', [['title','Title'], ['type','Type',['honour','visit']], ['date','Date','date'], ['by','By'], ['text','Details','textarea']]],
+  labs: ['labs', 'photo', [['lab','Facility',LABS], ['caption','Caption']]],
+  slides: ['slides', 'img', [['title','Title'], ['caption','Caption'], ['pos','Position','number']]],
+  gallery: ['gallery', 'photo', [['caption','Caption']]]
+};
+const findRow = async (t, id) => (await db.execute({ sql: `SELECT * FROM ${t} WHERE id = ?`, args: [Number(id)] })).rows[0];
+
+app.get('/admin/:t/:id/edit', auth, async (req, res, next) => {
+  try {
+    const { t, id } = req.params;
+    if (!Object.hasOwn(EDIT, t)) return next();
+    const row = await findRow(t, id);
+    if (!row) return res.redirect('/admin#' + EDIT[t][0]);
+    res.render('edit', { title: 'Edit', t, row, anchor: EDIT[t][0], fields: EDIT[t][2] });
+  } catch (e) { next(e); }
+});
+
+app.post('/admin/:t/:id/edit', auth, galleryUpload.single('file'), csrf, async (req, res, next) => {
+  try {
+    const { t, id } = req.params;
+    if (!Object.hasOwn(EDIT, t)) return next();
+    const [anchor, fileCol, fields] = EDIT[t];
+    const row = await findRow(t, id);
+    if (!row) return res.redirect('/admin#' + anchor);
+    const cols = fields.map(f => f[0]);
+    const args = cols.map(c => String(req.body[c] ?? row[c] ?? '').trim());
+    if (req.file) { cols.push(fileCol); args.push(await saveFile(req.file)); }
+    await db.execute({
+      sql: `UPDATE ${t} SET ${cols.map(c => `"${c}" = ?`).join(', ')} WHERE id = ?`,
+      args: [...args, row.id]
+    });
+    if (req.file) await rm(row[fileCol]);
+    res.redirect('/admin#' + anchor);
+  } catch (e) { next(e); }
+});
+
 // MDCAT results: replace with your real figures
 app.locals.mdcat = [
   { year: 2021, appeared: 40, selected: 22 },   // TODO
@@ -2007,7 +2074,8 @@ app.use((err, req, res, next) => {
   if (err && err.name === 'MulterError') {
     return res.status(400).send('Upload error: ' + err.message);
   }
-  res.status(500).send('Something went wrong. Please go back and try again.');
+  const detail = req.session && req.session.admin ? ' Error: ' + err.message : '';
+  res.status(500).type('text/plain').send('Something went wrong. Please go back and try again.' + detail);
 });
 
 const PORT = process.env.PORT || 3000;
