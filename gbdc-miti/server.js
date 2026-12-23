@@ -483,7 +483,10 @@ const cookieSession = require('cookie-session');
 if (!process.env.SESSION_SECRET) {
   console.error('SESSION_SECRET is NOT set. Add it in Vercel > Settings > Environment Variables, otherwise admin login will not be reliable.');
 }
-const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+// Every Vercel instance must sign cookies with the SAME key. If SESSION_SECRET is
+// missing, derive a stable one from the database token (never a random one).
+const SESSION_SECRET = process.env.SESSION_SECRET ||
+  crypto.createHash('sha256').update('gbdc-session:' + (process.env.TURSO_AUTH_TOKEN || __dirname)).digest('hex');
 
 app.use(cookieSession({
   name: 'gbdc_sess',
@@ -608,7 +611,7 @@ const csrf = (req, res, next) => {
   });
 
   // Login form: show the form again (with a fresh, valid token) instead of a dead end
-  if (req.method === 'POST' && req.originalUrl.split('?')[0] === '/admin/login') {
+  if (req.method === 'POST' && req.path.replace(/\/+$/, '').toLowerCase() === '/admin/login') {
     return res.status(403).render('login', {
       title: 'Admin login',
       err: 'Your session expired. Please enter your username and password again.'
