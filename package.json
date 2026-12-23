@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "@vercel/blob": "^3.0.1",
     "cookie-session": "^2.1.1"
   }
 }

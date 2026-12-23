@@ -1,4 +1,3 @@
-
 require('dotenv').config();
 const nodemailer = require('nodemailer');
 
@@ -258,14 +257,6 @@ function ensureStartup() {
   return startupPromise;
 }
 
-app.use(async (req, res, next) => {
-  try {
-    await ensureStartup();
-    next();
-  } catch (error) {
-    next(error);
-  }
-});
 const COLLEGE = {
   theme: 'sky', // 'sky' | 'emerald' | 'maroon'
   name: 'Sadique Faqeer Government Boys Degree College, Mithi',
@@ -380,6 +371,25 @@ app.disable('x-powered-by');
 app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' }); next(); });
 app.use(express.urlencoded({ extended: false }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
+
+// A missing file (image, icon, bot request...) must NOT create a session cookie.
+// Otherwise it can overwrite the login page's cookie and cause "Invalid form token".
+app.use((req, res, next) => {
+  if (/\.[a-z0-9]{2,5}$/i.test(req.path) || /^\/(img|uploads|css|js|\.well-known)\//i.test(req.path)) {
+    return res.status(404).type('text/plain').send('Not found');
+  }
+  next();
+});
+
+// Database start-up (runs once per server instance, only for real pages)
+app.use(async (req, res, next) => {
+  try {
+    await ensureStartup();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 
 app.use('/admin', (req, res, next) => {
@@ -555,8 +565,8 @@ const galleryUpload = multer({
 
 // Saves an uploaded file to Vercel Blob and returns its public https URL
 async function saveFile(file, folder = 'uploads') {
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
-    throw new Error('BLOB_READ_WRITE_TOKEN is not set. Create a Blob store in Vercel (Storage tab) and connect it to this project.');
+  if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) {
+    throw new Error('No Blob store is connected. In Vercel: Storage > Create > Blob (choose PUBLIC access), connect it to this project, then redeploy.');
   }
   const name = crypto.randomBytes(8).toString('hex') + path.extname(file.originalname).toLowerCase();
   const blob = await put(folder + '/' + name, file.buffer, {
@@ -596,6 +606,14 @@ const csrf = (req, res, next) => {
     session: req.session && req.session.csrf,
     type: req.headers['content-type']
   });
+
+  // Login form: show the form again (with a fresh, valid token) instead of a dead end
+  if (req.method === 'POST' && req.originalUrl.split('?')[0] === '/admin/login') {
+    return res.status(403).render('login', {
+      title: 'Admin login',
+      err: 'Your session expired. Please enter your username and password again.'
+    });
+  }
 
   res.status(403).send('Invalid form token. Go back and reload the page.');
 };
