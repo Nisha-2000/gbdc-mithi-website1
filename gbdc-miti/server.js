@@ -22,11 +22,12 @@ const UP = path.join(__dirname, 'public/uploads'); // legacy uploads (read-only 
 
 
 // Check whether an admin account exists in Turso
+let adminExists = false;   // once an admin exists, don't ask the database again
 async function noAdmin() {
-  const result = await db.execute(
-    'SELECT 1 FROM admins LIMIT 1'
-  );
-  return result.rows.length === 0;
+  if (adminExists) return false;
+  const result = await db.execute('SELECT 1 FROM admins LIMIT 1');
+  adminExists = result.rows.length > 0;
+  return !adminExists;
 }
 
 // ---- Email (Gmail) ----
@@ -290,9 +291,9 @@ app.locals.facilityName = l => NOT_LABS.includes(l) ? l : l + ' Lab';
 //   return row ? '/uploads/' + row.photo : '';
 // };
 
-app.locals.facilityPhoto = lab => {
-  return '';
-};
+// app.locals.facilityPhoto = lab => {
+//   return '';
+// };
 const LEVELS = ['College', 'District', 'Regional', 'Provincial', 'National'];
 const ACATS = ['Science Project', 'Speech', 'Sports', 'Other'];
 const CATS = ['General', 'Admissions', 'Examinations', 'Results', 'Scholarship', 'Holiday'];
@@ -659,7 +660,7 @@ const rm = async f => {
 
 app.get('/', async (req, res, next) => {
   try {
-    const [noticesResult, winsResult, slidesResult, galleryResult] = await Promise.all([
+    const [noticesResult, winsResult, slidesResult, galleryResult, labResult] = await Promise.all([
       db.execute(
         'SELECT * FROM notifications ORDER BY important DESC, date DESC, id DESC LIMIT 6'
       ),
@@ -671,7 +672,11 @@ app.get('/', async (req, res, next) => {
       ),
       db.execute(
         'SELECT id, photo, caption FROM gallery ORDER BY id ASC'
+      ),
+      db.execute(
+        'SELECT lab, photo FROM labs ORDER BY id DESC'
       )
+
     ]);
 
     res.render('index', {
@@ -679,7 +684,8 @@ app.get('/', async (req, res, next) => {
       notices: noticesResult.rows,
       wins: winsResult.rows,
       slides: slidesResult.rows,
-      gallery: galleryResult.rows
+      gallery: galleryResult.rows,
+      labPhotos: labResult.rows
     });
 
   } catch (error) {
@@ -1781,7 +1787,6 @@ app.locals.mdcat = [
   { year: 2025, appeared: 55, selected: 30 }    // TODO
 ];
 app.get('/mdcat', (req, res) => res.render('mdcat', { title: 'MDCAT Results', active: 'mdcat' }));
-
 app.get('/tour',    (req, res) => res.render('tour',    { title: 'Virtual Tour', active: 'tour' }));
 app.get('/history', (req, res) => res.render('history', { title: 'Our History',  active: 'history' }));
 
@@ -1799,7 +1804,7 @@ app.locals.honours = [
   { type: 'honour', date: '2025-08-07',
     title: 'Guard of Honour From Justice Salahuddin Panhwar',
     by: 'Honourable Justice Salahuddin Panhwar',
-    text: 'On 7-08-2025, Justice of Supreme Court of Pakistan, Salahuddin Pahnwar Sb and his entire team presented the Guard of Honour to Sadique Faqeer Govt. Boys Degree College, Mithi.',
+    text: 'On  August 7, 2025: The Honourable Justice of the Supreme Court of Pakistan, Justice Salahuddin Panhwar, visited Sadique Faqeer Government Boys Degree College, Mithi. After Visiting Various classes and departments, the Honurable Justice appreciated the efforts of the college administration and teaching faculty. He directed the SSP Tharparkar to present the Guard of Honour to the teachers, and he himself stood alongside the students in the assembly row. This was a memorable event in the history of the college',
     photo: 'guard-of-honour.png' },                       // later: 'guard-of-honour.jpg'
 
   { type: 'honour', date: '2024-11-05',

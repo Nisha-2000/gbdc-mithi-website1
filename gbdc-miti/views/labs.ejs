@@ -2,9 +2,6 @@
 <section class="wrap page"><h1>Campus Facilities</h1>
 <p class="muted">Our science and computer laboratories give students hands-on practical experience.</p>
 <% LABS.forEach(l=>{ const mine=photos.filter(p=>p.lab===l); %>
-<!-- <h2 id="<%= slug(l) %>" style="scroll-margin-top:96px"><%= l %> Laboratory</h2> -->
-<!-- <h2 id="<%= slug(l) %>" style="scroll-margin-top:96px"><%= /laborator|library|Sports Hall|Auditorium|Girls Common Room|Cricket Ground/i.test(l) ? l : l + ' Laboratory' %></h2> -->
-<!-- <h2 id="<%= slug(l) %>" style="scroll-margin-top:96px"><%= /laborator|library|Sports Hall|Auditorium|Girls Common Room|Cricket Ground/i.test(l) ? l : l + ' Laboratory' %></h2> -->
 <h2 id="<%= slug(l) %>" style="scroll-margin-top:96px"><%= facilityName(l) %></h2>
 <div class="lab3"><% mine.forEach(p=>{ %><figure><a href="<%= fileUrl(p.photo) %>" target="_blank" rel="noopener"><img src="<%= fileUrl(p.photo) %>" alt="<%= p.caption||l %>" loading="lazy"></a><% if(p.caption){ %><figcaption><%= p.caption %></figcaption><% } %></figure><% }) %>
 <% for(let k=mine.length;k<3;k++){ %><figure><img src="/img/lab-<%= slug(l) %>.svg" alt="" loading="lazy"><figcaption class="muted">Photo coming soon</figcaption></figure><% } %></div>

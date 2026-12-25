@@ -4,9 +4,7 @@
 <meta name="description" content="Official website of <%= C.name %> — Intermediate and BS programs, notices, faculty.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
-<!-- <link rel="stylesheet" href="/css/style.css"> -->
-   <!-- <link rel="stylesheet" href="/css/style.css?v=<%= Date.now() %>"></head> -->
-<link rel="stylesheet" href="/css/style.css?v=<%= Date.now() %>">
+<link rel="stylesheet" href="/css/style.css?v=2">
 <style>
 /* login / register centred on any screen width */
 section.wrap.narrow{max-width:520px;margin-left:auto;margin-right:auto}
@@ -35,8 +33,30 @@ section.wrap.narrow{max-width:520px;margin-left:auto;margin-right:auto}
   .mh nav>a[href="/contact"]{padding-right:2px}
 }
 /* a little bigger again on 1060px and wider */
-@media (min-width:1060px) and (max-width:1180px){
-  .mh nav>a,.mh .dd>a{font-size:1rem;padding:12px 9px}
+/* TAGLINE FIX */
+/* TAGLINE FIX */
+@media (min-width:980px){
+  .mbrand{flex:0 0 auto !important}
+  .mbrand>span{display:block !important;width:18rem !important}
+  .mbrand small.dept{white-space:normal !important;text-wrap:balance;line-height:1.35}
+
+  /* header full width: logo left, menu right */
+  .mh .mhbar{max-width:none !important;width:100% !important;padding-left:24px !important;padding-right:24px !important;box-sizing:border-box}
+}
+@media (min-width:1181px){
+  .mh .mhbar{gap:48px !important}   /* space between tagline and Home */
+}
+/* MOBILE FIX */
+@media (max-width:979px){
+  .mbrand{flex:1 1 0 !important;min-width:0}
+  .mbrand small.dept{display:block !important;font-size:.66rem !important;line-height:1.35;white-space:normal !important}
+
+  .mh nav.open{
+    justify-content:flex-start !important;  /* menu starts from Home */
+    max-height:calc(100dvh - 90px);
+    overflow-y:auto;
+  }
+  .mh nav.open > *{flex-shrink:0}
 }
 </style>
 </head>
@@ -44,21 +64,7 @@ section.wrap.narrow{max-width:520px;margin-left:auto;margin-right:auto}
 <% const on=(...p)=>p.includes(path)?'class="on"':''; %>
 <div class="util"><div class="wrap"><div class="l"><span class="ad">📍 <%= C.address %></span><span>✉ <a href="mailto:<%= C.email %>"><%= C.email %></a></span>      <span>☎ <a href="tel:<%= C.phone %>"><%= C.phone %></a></span>
 </div><a class="btn-apply apply-u" href="<%= C.seccap %>" target="_blank" rel="noopener">Apply through SECCAP ↗</a></div></div>
-<!-- <header class="mh"><div class="wrap mhbar">
-  <a class="mbrand" href="/"><img class="logo" src="/img/logo.jpeg" alt="College logo"><span><b><%= C.name %></b><small class="dept">College Education Department, Government of Sindh</small><small class="est">Tharparkar, Sindh, Pakistan</small></span></a>
-  <button class="burger" aria-label="Open menu" aria-expanded="false" onclick="const n=document.getElementById('nav');n.classList.toggle('open');this.setAttribute('aria-expanded',n.classList.contains('open'))">☰ Menu</button>
-  <nav id="nav" aria-label="Main">
-    <a href="/" <%- on('/') %>>Home</a>
-    <div class="dd"><a href="/about" <%- on('/about','/faculty') %>>About</a><div class="sub"><a href="/about">About the College</a><a href="/#principal">Principal's Desk</a><a href="/faculty">Faculty</a></div></div>
-    <div class="dd"><a href="/programs" <%- on('/programs','/labs') %>>Academics</a><div class="sub"><a href="/programs#intermediate">Intermediate Programs</a><a href="/programs#bs">BS Programs</a><a href="/labs">Laboratories</a></div></div>
-    <a href="/notifications" <%- on('/notifications') %>>Notices</a>
-    <a href="/achievements" <%- on('/achievements') %>>Achievements</a>
-    <a href="/contact" <%- on('/contact') %>>Contact</a>
-    <% if(admin){ %><a href="/admin">Admin</a><% } %>
-  </nav></div></header><main> -->
 
-
-    
 <header class="mh">
   <div class="wrap mhbar">
 
@@ -111,18 +117,16 @@ section.wrap.narrow{max-width:520px;margin-left:auto;margin-right:auto}
         <a href="/honours">Honours &amp; Recognition</a>
         <a href="/mdcat">MDCAT Success Ratio</a>
   </div>
-</div>
-      <!-- <a href="/history" <%- on('/history') %>> History</a> -->
-      <!-- <a href="/tour"    class="<%= typeof active!=='undefined' && active==='tour' ? 'on' : '' %>">Virtual Tour</a>
-<a href="/history" class="<%= typeof active!=='undefined' && active==='history' ? 'on' : '' %>">History</a> -->
-      
+</div>   
       <a href="/alumni" <%- on('/alumni') %>>Alumni</a>
 
 <a href="/contact" <%- on('/contact') %>>Contact Us</a>
 
-      <% if(admin){ %>
+      <!-- <% if(admin){ %>
         <a href="/admin">Admin</a>
-      <% } %>
+      <% } %> -->
+
+      <a href="<%= admin ? '/admin' : '/admin/login' %>"><%= admin ? 'Admin' : 'Admin' %></a>
     </nav>
 
   </div>

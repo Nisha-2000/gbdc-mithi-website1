@@ -175,12 +175,14 @@
 </section>
 <% } %>
   <section class="wrap"><div class="rowhead"><h2>Our Facilities</h2><a class="link" href="/labs">View all facilities</a></div>
-  <!-- <div class="grid5"><% LABS.forEach(l=>{ const label = /\blab|library|sports/i.test(l) ? l : l + ' Lab'; %><a class="lab" href="/labs#<%= slug(l) %>"><img src="/img/lab-<%= slug(l) %>.svg" alt="<%= label %>" loading="lazy"><b><%= label %></b></a><% }) %></div></section>  <section class="wrap mapsec" id="map"> -->
+
 <div class="grid5">
-  <% LABS.forEach(l => { const label = facilityName(l); const photo = facilityPhoto(l); %>
+  <% LABS.forEach(l => {
+       const label = facilityName(l);
+       const mine = labPhotos.find(p => p.lab === l); %>
     <a class="lab" href="/labs#<%= slug(l) %>">
       <img
-        src="<%= photo || '/img/lab-' + slug(l) + '.svg' %>"
+        src="<%= mine ? fileUrl(mine.photo) : '/img/lab-' + slug(l) + '.svg' %>"
         alt="<%= label %>"
         loading="lazy">
       <b><%= label %></b>
