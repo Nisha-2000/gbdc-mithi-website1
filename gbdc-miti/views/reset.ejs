@@ -1,0 +1,17 @@
+<%- include('partials/head') %>
+<section class="wrap page narrow"><h1>Set new password</h1>
+<% if(!valid){ %>
+  <p class="err">This link is invalid or has expired.</p>
+  <p><a class="link" href="/admin/forgot">Request a new link</a></p>
+<% } else { %>
+<form method="post" action="/admin/reset/<%= token %>" class="form">
+  <% if(err){ %><p class="err"><%= err %></p><% } %>
+  <input type="hidden" name="_csrf" value="<%= csrf %>">
+  <label>New password<input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+  <label>Confirm password<input type="password" name="confirm" required autocomplete="new-password"></label>
+  <p class="muted">At least 10 characters, with upper and lower case, a number and a symbol.</p>
+  <button class="btn">Save password</button>
+</form>
+<% } %>
+</section>
+<%- include('partials/foot') %>

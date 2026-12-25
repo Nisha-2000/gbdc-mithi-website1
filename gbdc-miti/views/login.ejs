@@ -5,5 +5,6 @@
 <%- include('partials/field',{rule:'required',id:'username',label:'Username',type:'text',attrs:'autocomplete="username"'}) %>
 <%- include('partials/field',{rule:'required',id:'password',label:'Password',type:'password',attrs:'autocomplete="current-password"'}) %>
 <button class="btn">Log in</button>
+<p><a class="link" href="/admin/forgot">Forgot password?</a></p>
 <% if(noAdmin){ %><p><a class="link" href="/admin/register">No admin yet? Create the first admin account</a></p><% } %></form></section>
 <%- include('partials/foot') %>

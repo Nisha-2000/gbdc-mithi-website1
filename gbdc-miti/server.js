@@ -1786,6 +1786,8 @@ app.locals.mdcat = [
   { year: 2024, appeared: 52, selected: 36 },   // TODO
   { year: 2025, appeared: 55, selected: 30 }    // TODO
 ];
+
+require('./reset')(app, { db, transporter, mailTo: MAIL_TO, csrf, strongPw });
 app.get('/mdcat', (req, res) => res.render('mdcat', { title: 'MDCAT Results', active: 'mdcat' }));
 app.get('/tour',    (req, res) => res.render('tour',    { title: 'Virtual Tour', active: 'tour' }));
 app.get('/history', (req, res) => res.render('history', { title: 'Our History',  active: 'history' }));
